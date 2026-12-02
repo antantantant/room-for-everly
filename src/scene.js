@@ -3226,7 +3226,7 @@ export function buildScene(scene, renderer) {
     cur = stat;
     const darkWood = mat(0x4a2e1e, null, { roughness: 0.7 }), brass2 = gold;
     // pennants: four colourways, each with a golden emblem (sun, moon, star, comet)
-    const pennant = (bg, trimC, emblem, x, z, rotY) => {
+    const pennant = (bg, trimC, emblem, x, z, rotY, name = '') => {
       const t = tex(256, 512, (g) => {
         g.clearRect(0, 0, 256, 512);
         g.beginPath(); g.moveTo(16, 0); g.lineTo(240, 0); g.lineTo(240, 420); g.lineTo(128, 500); g.lineTo(16, 420); g.closePath();
@@ -3238,6 +3238,7 @@ export function buildScene(scene, renderer) {
         if (emblem === 'star') { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 28 : 70; g.lineTo(cx2 + Math.cos(a) * r, cy2 + Math.sin(a) * r); } g.closePath(); g.fill(); }
         if (emblem === 'comet') { g.beginPath(); g.arc(cx2 + 30, cy2 - 30, 26, 0, Math.PI * 2); g.fill(); for (const o of [-14, 0, 14]) { g.beginPath(); g.moveTo(cx2 + 20 + o * 0.4, cy2 - 20 + o); g.lineTo(cx2 - 60 + o * 0.6, cy2 + 60 + o * 0.3); g.stroke(); } }
         for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(16, 380 + k * 14); g.lineTo(240, 380 + k * 14); g.lineWidth = 4; g.stroke(); }
+        if (name) { g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 128, 330); }
       });
       const pg = group(x, 0, z, rotY);
       const flag = add(new THREE.PlaneGeometry(0.5, 1.0), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide }), 0, 1.85, 0.03, pg);
@@ -3245,12 +3246,13 @@ export function buildScene(scene, renderer) {
       cyl(0.012, 0.012, 0.62, brass2, 0, 2.36, 0.04, pg).rotation.z = Math.PI / 2;
       for (const sx of [-1, 1]) ball(0.022, brass2, sx * 0.31, 2.36, 0.04, pg);
     };
-    pennant('#8e1b22', '#e8b84a', 'sun', 0.9, 0.012, 0);
-    pennant('#1d5a3a', '#cfd6dc', 'moon', 3.95, 0.012, 0);
-    pennant('#1d2f6e', '#c98f4a', 'star', 6.3, ZM - T / 2 - 0.012, Math.PI);
-    pennant('#d8a520', '#1e1a16', 'comet', 8.6, ZM - T / 2 - 0.012, Math.PI);
-    pennant('#1d5a3a', '#cfd6dc', 'star', 10.1, NAT.z1 - 0.012, Math.PI);           // and two in Natalie's living room
-    pennant('#8e1b22', '#e8b84a', 'moon', 11.6, NAT.z1 - 0.012, Math.PI);
+    // the four houses of the magic house (our own): Sunfire, Moonvale, Starling and Cometfield
+    pennant('#8e1b22', '#e8b84a', 'sun', 0.9, 0.012, 0, 'Sunfire');
+    pennant('#1d5a3a', '#cfd6dc', 'moon', 3.95, 0.012, 0, 'Moonvale');
+    pennant('#1d2f6e', '#c98f4a', 'star', 6.3, ZM - T / 2 - 0.012, Math.PI, 'Starling');
+    pennant('#d8a520', '#1e1a16', 'comet', 8.6, ZM - T / 2 - 0.012, Math.PI, 'Cometfield');
+    pennant('#1d2f6e', '#c98f4a', 'star', 10.1, NAT.z1 - 0.012, Math.PI, 'Starling');     // and two in Natalie's living room
+    pennant('#d8a520', '#1e1a16', 'comet', 11.6, NAT.z1 - 0.012, Math.PI, 'Cometfield');
     // a tall case of spell books against the living room's north wall
     {
       const x0 = 0.25, x1 = 1.55, d = 0.32, h = 2.0, z = ZL - d / 2 - 0.01;

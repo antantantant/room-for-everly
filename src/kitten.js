@@ -144,6 +144,7 @@ export function createKitten() {
 
   // ---------- the magic house's look: a wizard hat (instead of the sailor hat), a cape and a scarf ----------
   const wiz = [];
+  let setScarfK = () => {};
   {
     const hatMat = soft(0x2b2459), gold2 = new THREE.MeshStandardMaterial({ color: 0xe8c45a, metalness: 0.6, roughness: 0.35 });
     const wh = pivot(head, 0, 0.13, -0.01);
@@ -159,6 +160,7 @@ export function createKitten() {
     const sc = document.createElement('canvas'); sc.width = 256; sc.height = 32;
     const sg = sc.getContext('2d'); for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? '#e8b84a' : '#6b2a7a'; sg.fillRect(i * 16, 0, 16, 32); }
     const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+    setScarfK = (a, b) => { for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? b : a; sg.fillRect(i * 16, 0, 16, 32); } st.needsUpdate = true; };
     const scarf = mesh(new THREE.TorusGeometry(0.075, 0.026, 10, 32), new THREE.MeshStandardMaterial({ map: st, roughness: 0.9 }), body, 0, 0.42, 0);
     scarf.rotation.x = Math.PI / 2;
     wiz.push(wh, cape, scarf);
@@ -332,6 +334,7 @@ export function createKitten() {
     // the squirrel does something with her: 'purr' (being petted), 'dance', 'hug' or 'nap'
     react(kind, sec) { react = { kind, t: 0, sec }; },
     setWizard,
+    setScarf: (a, b) => setScarfK(a, b),
     show,
     get busy() { return !!react; },
     headPosition: () => head.getWorldPosition(tmp).clone(),

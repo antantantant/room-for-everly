@@ -352,7 +352,8 @@ export function createSquirrel() {
     // a striped scarf round her neck, one end hanging down the front
     const sc = canvas(256, 32), sg = sc.getContext('2d');
     for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? '#e8b84a' : '#6b2a7a'; sg.fillRect(i * 16, 0, 16, 32); }
-    const scarfMat = soft(null, toTexture(sc));
+    const scarfTex = toTexture(sc), scarfMat = soft(null, scarfTex);
+    wizard.userData.scarf = (a, b) => { for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? b : a; sg.fillRect(i * 16, 0, 16, 32); } scarfTex.needsUpdate = true; };
     const ring = mesh(new THREE.TorusGeometry(0.115, 0.04, 12, 40), scarfMat, g, 0, 0.5, 0.0);
     ring.rotation.x = Math.PI / 2;
     const end = mesh(new THREE.BoxGeometry(0.06, 0.2, 0.025), scarfMat, g, -0.06, 0.4, 0.13);
@@ -362,5 +363,5 @@ export function createSquirrel() {
   wizard.userData.parts.forEach(o => { o.visible = false; });
   const setWizard = on => { wizard.userData.parts.forEach(o => { o.visible = on; }); };
 
-  return { group: g, parts: { head, armL: arms[1], armR: arms[0], legL: legs[1], legR: legs[0], tail, zzz }, setFace, setDress, setWizard };
+  return { group: g, parts: { head, armL: arms[1], armR: arms[0], legL: legs[1], legR: legs[0], tail, zzz }, setFace, setDress, setWizard, setScarf: (a, b) => wizard.userData.scarf(a, b) };
 }

@@ -360,6 +360,24 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
       room.magic.hoot();
       yield* wait(2.6, (k, t, dt) => { A.aRx = -2.5 + Math.sin(t * 8) * 0.35; A.aRs = 0.3; A.headX = -0.3; emitEvery(dt, 1.5, 'heart', v.clone().add(new THREE.Vector3(0, 0.15, 0)), { v: [0, 0.3, 0], life: 1.3, size: 0.06 }); });
     } },
+    // H: the sorting, in the magic house. Her wizard hat thinks hard (it wobbles and
+    // sparkles), then calls out one of the four houses; her scarf and the kitten's turn
+    // that house's colours.
+    sorting: { title: 'The hat is thinking...', cost: 0, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const HOUSES = [['Sunfire', '#8e1b22', '#e8b84a'], ['Moonvale', '#1d5a3a', '#cfd6dc'], ['Starling', '#1d2f6e', '#c98f4a'], ['Cometfield', '#d8a520', '#1e1a16']];
+      const top = () => group.position.clone().add(new THREE.Vector3(0, 1.25, 0));
+      yield* wait(2.6, (k, t, dt) => { A.headZ = Math.sin(t * 9) * 0.12 * (1 - k * 0.3); A.headX = -0.1; emitEvery(dt, 8, 'spark', top(), { spread: 0.12, v: [0, 0.25, 0], vr: 0.2, life: 0.9, size: 0.05 }); });
+      A.headZ = 0;
+      const pickH = HOUSES.filter(h => h[0] !== house)[Math.random() * (house ? 3 : 4) | 0];
+      house = pickH[0];
+      squirrel.setScarf?.(pickH[1], pickH[2]);
+      kitten?.setScarf?.(pickH[1], pickH[2]);
+      showCaption(`${pickH[0]}!`);
+      emit('spark', top(), { n: 30, spread: 0.3, v: [0, 0.7, 0], vr: 0.6, life: 1.6, size: 0.08 });
+      if (kitten) emit('spark', kitten.headPosition().add(new THREE.Vector3(0, 0.2, 0)), { n: 16, spread: 0.2, v: [0, 0.6, 0], vr: 0.5, life: 1.4, size: 0.06 });
+      yield* wait(1.8, (k, t) => { A.aLx = A.aRx = -2.7; A.aLs = A.aRs = 0.6; A.y = 0.01 + Math.abs(Math.sin(t * 7)) * 0.08; });
+      A.y = 0.01;
+    } },
     // her friend the kitten
     kittenPet: { title: 'Pet the kitten', cost: -0.02, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.42); kitten.react('purr', 3.6); yield* wait(3.5, (k, t, dt) => { A.aRx = -1.35 + Math.sin(t * 5) * 0.25; A.aRs = 0.1; A.headZ = 0.12; emitEvery(dt, 1.4, 'heart', kitten.headPosition().add(new THREE.Vector3(0, 0.15, 0)), { v: [0, 0.3, 0], life: 1.4, size: 0.07 }); }); } },
     kittenHug: { title: 'Hug the kitten', cost: 0.01, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.36); kitten.react('hug', 3.2); yield* blend({ aLx: -1.4, aRx: -1.4, aLs: -0.3, aRs: -0.3 }, 0.3); yield* wait(2.8, (k, t, dt) => { A.roll = Math.sin(t * 3) * 0.06; emitEvery(dt, 2, 'heart', group.position.clone().add(new THREE.Vector3(0, 0.95, 0)), { n: 1, spread: 0.15, v: [0, 0.35, 0], life: 1.3, size: 0.07 }); }); A.roll = 0; } },
@@ -822,7 +840,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
   const tmp = new THREE.Vector3();
 
   // ---------- running one ----------
-  let job = null, current = null, last = null, repeats = 0, kitten = null;
+  let job = null, current = null, last = null, repeats = 0, kitten = null, house = null;
   function begin(spot) {
     const choices = spot.acts.filter(id => !ACT[id].ok || ACT[id].ok());
     let id = pick(choices), act = ACT[id];
@@ -869,6 +887,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
 
   addEventListener('keydown', e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || job || interaction.carry) return;
+    if (e.code === 'KeyH') { if (room.magic?.on) begin({ acts: ['sorting'] }); return; }   // the sorting
     if (e.code === 'KeyN') {                                  // a show: jump, sing or ballet, picked for her (never the same twice running)
       const shows = ['nJump', 'nSing', 'nBallet'].filter(id => id !== last);
       begin({ acts: [shows[Math.random() * shows.length | 0]] });
