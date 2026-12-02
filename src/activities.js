@@ -275,6 +275,10 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     natLoftSleep: { title: "Climb up and nap in Natalie's loft bed", cost: -1, mood: 'sleepy', *run() { yield* loftUp(); yield* lie(wp(10.5, 1.68, -16.88, PI / 2)); yield* sleep(6); yield* getUp(); yield* loftDown(); } },
     natLoftSit: { title: 'Sit up in the loft bed', cost: 0.02, mood: 'happy', *run() { yield* loftUp(); yield* sit(wp(10.6, 1.68, -16.55, 0)); yield* wait(4, swingLegs); A.legL = A.legR = 0; seated = false; yield* loftDown(); } },
     natDraw: { title: "Draw at Natalie's desk", cost: 0.03, mood: 'happy', *run() { yield* walkPlan(10.5, -16.45, PI); yield* wait(4.5, (k, t) => { A.headX = 0.3; A.aRx = -1.3 + Math.sin(t * 9) * 0.12; A.aRs = 0.15 + Math.sin(t * 5) * 0.1; A.aLx = -1.1; }); } },
+    // her friend the kitten
+    kittenPet: { title: 'Pet the kitten', cost: -0.02, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.42); kitten.react('purr', 3.6); yield* wait(3.5, (k, t, dt) => { A.aRx = -1.35 + Math.sin(t * 5) * 0.25; A.aRs = 0.1; A.headZ = 0.12; emitEvery(dt, 1.4, 'heart', kitten.headPosition().add(new THREE.Vector3(0, 0.15, 0)), { v: [0, 0.3, 0], life: 1.4, size: 0.07 }); }); } },
+    kittenHug: { title: 'Hug the kitten', cost: 0.01, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.36); kitten.react('hug', 3.2); yield* blend({ aLx: -1.4, aRx: -1.4, aLs: -0.3, aRs: -0.3 }, 0.3); yield* wait(2.8, (k, t, dt) => { A.roll = Math.sin(t * 3) * 0.06; emitEvery(dt, 2, 'heart', group.position.clone().add(new THREE.Vector3(0, 0.95, 0)), { n: 1, spread: 0.15, v: [0, 0.35, 0], life: 1.3, size: 0.07 }); }); A.roll = 0; } },
+    kittenDance: { title: 'Dance with the kitten!', cost: 0.12, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.7); kitten.react('dance', 5); yield* dance(5); } },
     bedBounce: { title: 'Bounce on the bed!', cost: 0.16, mood: 'happy', *run() { yield* onTop(1.25, 0.62, 7.7); yield* bounce(4, 0.62); yield* offTop(); } },
     bedHug: { title: 'Hug Melody', cost: 0.02, mood: 'happy', ok: () => plushNear(W(0.75, 0.6, 7.7), 0.8), *run() { const p = plushNear(W(0.75, 0.6, 7.7), 0.8); yield* sit(wp(1.0, 0.62, 8.42, 0)); yield* hug(p, 3.5, true); yield* unsit(); } },
     // sofa and loveseat
@@ -423,6 +427,12 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     yield* hop(foot.x, 1.45, foot.z);
     yield* wait(2.0, (k, t) => { A.y = 1.45 - k * 1.44; const s = Math.sin(t * 8); A.aLx = -2.6 + s * 0.4; A.aRx = -2.6 - s * 0.4; A.legL = -0.5 + s * 0.4; A.legR = -0.5 - s * 0.4; });
     limbsRest(); A.y = 0.01;
+  }
+  // walk up to the kitten, stopping `gap` metres from her, and face her
+  function* toKitten(gap) {
+    const k = kitten.group.position, dx = k.x - A.x, dz = k.z - A.z, d = Math.hypot(dx, dz);
+    if (d > gap + 0.05) yield* walk(k.x - dx / d * gap, k.z - dz / d * gap);
+    yield* faceTo(k.x, k.z);
   }
   function* climbDown() {
     const foot = W(7.98, 0, 11.92), top = W(8.55, 1.56, 11.92);
@@ -720,7 +730,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
   const tmp = new THREE.Vector3();
 
   // ---------- running one ----------
-  let job = null, current = null, last = null, repeats = 0;
+  let job = null, current = null, last = null, repeats = 0, kitten = null;
   function begin(spot) {
     const choices = spot.acts.filter(id => !ACT[id].ok || ACT[id].ok());
     let id = pick(choices), act = ACT[id];
@@ -808,6 +818,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
 
   return {
     update, get busy() { return !!job; },
+    setKitten(k) { kitten = k; spots.push({ it: { obj: k.group }, acts: ['kittenPet', 'kittenHug', 'kittenDance'], reach: 0.5 }); },
     // console helpers: do an activity by name next to whatever is nearest, and list what is near
     play: id => {
       if (job) return;

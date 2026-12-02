@@ -19,6 +19,10 @@ East is the left of the sketch, so every window faces the sunrise:
 
 The parts of the sketch marked "not in" are left open, like courtyards.
 
+## Her friend the kitten
+
+A little cream kitten in a sailor dress (white top, navy sailor collar with white stripes, a red neckerchief, a pleated navy skirt with a white band) and a tiny sailor hat follows the squirrel everywhere, walking the squirrel's own path so she gets through doors too. When the squirrel stops or plays, she sits and watches her; when the squirrel is sleepy, she dozes; when the squirrel is happy, she smiles. Walk up to her and press R to pet her (she purrs, hearts float up), hug her, or dance together. If she ever falls far behind, she hops back to the squirrel's side.
+
 ## The sky's feelings
 
 The sky feels whatever the squirrel feels. A cloud with a face, low in the east, shows it, and the weather follows: happy brings a brighter sky, fewer clouds and a rainbow in the west; sad, heavy grey clouds and rain; angry, a dark red stormy sky with rain and lightning; bored, a dull grey overcast; sleepy, a dim violet sky with twinkling stars and a dozing cloud. See it from the backyard (look east) or through the windows.

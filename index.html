@@ -35,7 +35,7 @@
 <script>
 // GitHub Pages lets browsers keep this page for ten minutes. If a newer version has
 // been published since, fetch it fresh (which also refreshes the browser's copy) and reload once.
-const BUILD = '25';
+const BUILD = '27';
 fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
   const live = (t.match(/const BUILD = '([^']+)'/) || [])[1];
   if (!live || live === BUILD) return;
@@ -74,15 +74,16 @@ fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Bump ?v= whenever src/ changes: it stops a browser pairing this page with an older cached module.
-import { createPipeline } from './src/pipeline.js?v=25';
-import { buildScene, views, SUNRISE } from './src/scene.js?v=25';
-import { createMusic } from './src/audio.js?v=25';
-import { createSquirrel } from './src/squirrel.js?v=25';
-import { createWalker } from './src/walk.js?v=25';
-import { createFeelings } from './src/feelings.js?v=25';
-import { createInteraction } from './src/interact.js?v=25';
-import { createShoes } from './src/shoes.js?v=25';
-import { createActivities } from './src/activities.js?v=25';
+import { createPipeline } from './src/pipeline.js?v=27';
+import { buildScene, views, SUNRISE } from './src/scene.js?v=27';
+import { createMusic } from './src/audio.js?v=27';
+import { createSquirrel } from './src/squirrel.js?v=27';
+import { createWalker } from './src/walk.js?v=27';
+import { createFeelings } from './src/feelings.js?v=27';
+import { createInteraction } from './src/interact.js?v=27';
+import { createShoes } from './src/shoes.js?v=27';
+import { createKitten } from './src/kitten.js?v=27';
+import { createActivities } from './src/activities.js?v=27';
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 100);
@@ -98,6 +99,11 @@ squirrel.group.rotation.y = -0.93;
 scene.add(squirrel.group);
 pipeline.hideFromAO.push(...squirrel.parts.zzz.children);
 window.__squirrel = squirrel;
+
+// Her friend: a kitten in a sailor dress, who follows her about
+const kitten = createKitten();
+scene.add(kitten.group);
+window.__kitten = kitten;
 
 const controls = new OrbitControls(camera, pipeline.renderer.domElement);
 controls.enableDamping = true;
@@ -127,9 +133,11 @@ window.__lamps = () => room.lamps.map(l => l.on);   // console helper: which lam
 // The arrow keys walk the squirrel; the camera follows her.
 const walker = createWalker({
   squirrel, scene, renderer: pipeline.renderer, camera, controls,
-  hidden: [...pipeline.hideFromAO, ...room.lamps.map(l => l.proxy)],
+  hidden: [...pipeline.hideFromAO, ...room.lamps.map(l => l.proxy), kitten.group],
 });
 window.__walker = walker;
+kitten.setWalker(walker);
+kitten.hopNear(squirrel.group.position, squirrel.group.rotation.y);
 
 // How she feels: the buttons (or keys 1 to 5) set a feeling; things that happen set others.
 const feelings = createFeelings(squirrel, mood => {
@@ -147,6 +155,7 @@ const interaction = createInteraction({ room, squirrel, walker, scene, camera, p
 // R: play with whatever has a P over it (sleep in the bunk bed, bounce on the sofa...)
 activities = createActivities({ room, squirrel, walker, feelings, scene, pipeline, interaction, camera, bubble: document.getElementById('bubble'), caption: document.getElementById('caption') });
 window.__activities = activities;
+activities.setKitten(kitten);
 // B: put on the shoes by the back door, or take them off again
 const shoes = createShoes({ scene, camera, room, squirrel, walker, isBusy: () => activities.busy, hint: document.getElementById('shoehint') });
 window.__shoes = shoes;
@@ -243,6 +252,7 @@ pipeline.start(() => {
   // doors, wardrobes and the fridge glide open and shut; once one stops, her map is redrawn
   if (room.update(dt).some(it => it.verbs[0] === 'open')) walker.refresh();
   activities.update(dt, step);               // while she is doing something, it poses her (after the walker)
+  kitten.update(dt, squirrel, { busy: activities.busy, mood: feelings.mood });
   interaction.update(dt);
   shoes.update();
   energyFill.style.width = `${Math.round(feelings.energy * 100)}%`;
