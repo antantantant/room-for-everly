@@ -276,7 +276,8 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     natLoftSit: { title: 'Sit up in the loft bed', cost: 0.02, mood: 'happy', *run() { yield* loftUp(); yield* sit(wp(10.6, 1.68, -16.55, 0)); yield* wait(4, swingLegs); A.legL = A.legR = 0; seated = false; yield* loftDown(); } },
     natDraw: { title: "Draw at Natalie's desk", cost: 0.03, mood: 'happy', *run() { yield* walkPlan(10.5, -16.45, PI); yield* wait(4.5, (k, t) => { A.headX = 0.3; A.aRx = -1.3 + Math.sin(t * 9) * 0.12; A.aRs = 0.15 + Math.sin(t * 5) * 0.1; A.aLx = -1.1; }); } },
     // N: a little show, wherever she is: she jumps, sings or dances ballet
-    nJump: { title: 'Jump!', cost: 0.06, mood: 'happy', *run() {
+    nJump: { title: 'Jump! (with the kitten)', cost: 0.06, mood: 'happy', *run() {
+      kitten?.show('jump', 3.2, squirrel);
       const y0 = A.y, h0 = A.h;
       for (let i = 0; i < 3; i++) {
         yield* blend({ legL: 0.55, legR: 0.55, pitch: 0.15, aLx: 0.7, aRx: 0.7, aLs: SPREAD, aRs: SPREAD }, 0.16);    // crouch
@@ -289,22 +290,26 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
         A.y = y0; A.h = h0;
         emit('spark', group.position.clone().setY(0.1), { n: 8, spread: 0.25, v: [0, 0.5, 0], vr: 0.3, life: 0.8, size: 0.06 });
         emit('puff', group.position.clone().setY(0.03), { n: 3, spread: 0.15, v: [0, 0.1, 0], life: 0.6, size: 0.08 });
+        if (kitten) emit('spark', kitten.group.position.clone().setY(0.1), { n: 6, spread: 0.2, v: [0, 0.45, 0], vr: 0.3, life: 0.8, size: 0.05 });
       }
       yield* blend({ legL: 0, legR: 0, aLx: -2.6, aRx: -2.6, aLs: 0.6, aRs: 0.6 }, 0.2);                            // ta-da!
       yield* wait(0.6);
     } },
-    nSing: { title: 'Sing a song', cost: 0.02, mood: 'happy', *run() {
+    nSing: { title: 'Sing a song (with the kitten)', cost: 0.02, mood: 'happy', *run() {
+      kitten?.show('sing', 4.9, squirrel);
       music?.sing(4.6);
       yield* blend({ aLx: -0.9, aRx: -0.9, aLs: 1.0, aRs: 1.0, headX: -0.25 }, 0.4);
       yield* wait(4.5, (k, t, dt) => {
         A.roll = Math.sin(t * 2.2) * 0.1; A.headZ = Math.sin(t * 2.2 + 0.5) * 0.12;
         A.aLx = -0.9 + Math.sin(t * 2.2) * 0.25; A.aRx = -0.9 - Math.sin(t * 2.2) * 0.25;
         emitEvery(dt, 3, 'note', mouth(), { v: [0, 0.35, 0], vr: 0.2, life: 1.6, size: 0.08 });
+        if (kitten) emitEvery(dt, 2.2, 'note', kitten.headPosition().add(new THREE.Vector3(0, 0.05, 0)), { v: [0, 0.3, 0], vr: 0.2, life: 1.4, size: 0.06 });
       });
       A.roll = 0; A.headZ = 0;
     } },
-    nBallet: { title: 'Ballet!', cost: 0.06, mood: 'happy', *run() {
-      const y0 = A.y, h0 = A.h, sparkle = dt => emitEvery(dt, 6, 'spark', group.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.6)), { v: [0, 0.2, 0], life: 0.9, size: 0.05 });
+    nBallet: { title: 'Ballet! (with the kitten)', cost: 0.06, mood: 'happy', *run() {
+      kitten?.show('ballet', 5.8, squirrel);
+      const y0 = A.y, h0 = A.h, sparkle = dt => emitEvery(dt, 6, 'spark', (kitten && Math.random() < 0.4 ? kitten.group.position : group.position).clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.6)), { v: [0, 0.2, 0], life: 0.9, size: 0.05 });
       yield* blend({ aLx: -2.9, aRx: -2.9, aLs: 0.22, aRs: 0.22, headX: -0.1, y: y0 + 0.04 }, 0.6);              // arms up in a round, up on her toes
       yield* wait(1.7, (k, t, dt) => { A.h = h0 + ease(k) * PI * 4; A.legL = -0.9 * Math.min(1, k * 4); sparkle(dt); });   // two pirouettes, one knee up
       A.h = h0;

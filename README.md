@@ -21,7 +21,7 @@ The parts of the sketch marked "not in" are left open, like courtyards.
 
 ## N: a little show
 
-Press N anywhere and the squirrel puts on a show, picked for her at random (never the same one twice running): three star jumps ending in a spinning jump with sparkles, a song (a new little sung tune each time, with musical notes floating up, when the sound is on), or ballet: up on her toes with her arms in a round, two pirouettes, an arabesque, and a curtsy.
+Press N anywhere and the squirrel and the kitten put on a show together, side by side and in step (the kitten pops over to her side if she is not already there), picked at random (never the same one twice running): three star jumps ending in a spinning jump with sparkles, a song (a new little sung tune each time, with musical notes floating up, when the sound is on), or ballet: up on her toes with her arms in a round, two pirouettes, an arabesque, and a curtsy.
 
 ## Her friend the kitten
 

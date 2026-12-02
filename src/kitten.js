@@ -195,6 +195,7 @@ export function createKitten() {
         if (freeAt(nx, nz)) { g.position.x = nx; g.position.z = nz; moving = true; phase += dt * 6; }
       }
     }
+    if (react && react.face !== undefined) wantFace = react.face;      // in a show she faces the way the squirrel does
     let dh = Math.atan2(Math.sin(wantFace - heading), Math.cos(wantFace - heading));
     heading += dh * Math.min(1, dt * (moving ? 10 : 3));
     idle = moving || react ? 0 : idle + dt;
@@ -234,6 +235,68 @@ export function createKitten() {
     if (blinkIn < 0) { blink = 0.13; blinkIn = 2.5 + Math.random() * 3; }
     blink -= dt;
     face(sleepy ? 'closed' : (react && react.kind !== 'nap') || mood === 'happy' ? 'happy' : blink > 0 ? 'closed' : 'open');
+    body.rotation.x = 0;
+    if (react && SHOW[react.kind]) SHOW[react.kind](react.t);
+  }
+
+  // The shows she does with the squirrel (N), in step with her: the same moves at the same times.
+  const ease = k => k * k * (3 - 2 * k), clamp01 = k => Math.min(1, Math.max(0, k));
+  const pose = ({ y = 0, spin = 0, pitch = 0, legL = 0, legR = 0, armL = 0, armR = 0, spread = 0.25, headX = 0, roll = 0 }) => {
+    body.position.y = y; body.rotation.x = pitch; body.rotation.z = roll;
+    g.rotation.y = heading + spin;
+    legs[0].rotation.x = legL; legs[1].rotation.x = legR;
+    arms[0].rotation.x = armL; arms[1].rotation.x = armR;
+    arms[0].rotation.z = -spread; arms[1].rotation.z = spread;
+    head.rotation.y = 0; head.rotation.x = headX;
+  };
+  const SHOW = {
+    jump(t) {                                              // two star jumps and a spinning one, then ta-da
+      let at = 0;
+      for (let i = 0; i < 3; i++) {
+        const air = i === 2 ? 0.75 : 0.55;
+        if (t < at + 0.16) { const k = ease((t - at) / 0.16); return pose({ y: -0.035 * k, legL: -0.6 * k, legR: -0.6 * k, pitch: 0.12 * k, armL: 0.6 * k, armR: 0.6 * k }); }
+        at += 0.16;
+        if (t < at + air) { const k = (t - at) / air; return pose({ y: 4 * (i === 2 ? 0.42 : 0.32) * k * (1 - k), spin: i === 2 ? ease(k) * Math.PI * 2 : 0, legL: -0.35, legR: 0.35, armL: -2.9, armR: -2.9, spread: 0.7 }); }
+        at += air;
+      }
+      pose({ armL: -2.6, armR: -2.6, spread: 0.65 });
+    },
+    sing(t) {                                              // sways, arms open, singing to the sky
+      const k = clamp01(t / 0.4), w = Math.sin(t * 2.2);
+      pose({ roll: w * 0.1 * k, armL: (-0.9 + w * 0.25) * k, armR: (-0.9 - w * 0.25) * k, spread: 0.25 + 0.75 * k, headX: -0.25 * k });
+      head.rotation.z = Math.sin(t * 2.2 + 0.5) * 0.12;
+    },
+    ballet(t) {                                            // up on her toes, two pirouettes, an arabesque and a curtsy
+      if (t < 0.6) { const k = ease(t / 0.6); return pose({ y: 0.03 * k, armL: -2.9 * k, armR: -2.9 * k, spread: 0.25 - 0.1 * k }); }
+      if (t < 2.3) { const k = (t - 0.6) / 1.7; return pose({ y: 0.03, spin: ease(k) * Math.PI * 4, legL: -0.9 * Math.min(1, k * 4), armL: -2.9, armR: -2.9, spread: 0.15 }); }
+      const ab = { y: 0.03, pitch: 0.35, legL: 0, legR: 1.2, armL: -1.7, armR: 0.9, spread: 0.35, headX: -0.3 };
+      if (t < 2.8) { const k = ease((t - 2.3) / 0.5), m = (a, b) => a + (b - a) * k; return pose({ y: 0.03, pitch: m(0, 0.35), legL: m(-0.9, 0), legR: m(0, 1.2), armL: -2.9 + (2.9 - 1.7) * k, armR: m(-2.9, 0.9), spread: m(0.15, 0.35), headX: m(0, -0.3) }); }
+      if (t < 4.2) return pose({ ...ab, roll: Math.sin(t * 3) * 0.04 });
+      const cu = { y: 0, pitch: 0.25, legR: 0, armL: 0.3, armR: 0.3, spread: 0.9, headX: 0.35 };
+      if (t < 4.7) { const k = ease((t - 4.2) / 0.5), m = (a, b) => a + (b - a) * k; return pose({ y: m(0.03, 0), pitch: m(0.35, 0.25), legR: m(1.2, 0), armL: m(-1.7, 0.3), armR: m(0.9, 0.3), spread: m(0.35, 0.9), headX: m(-0.3, 0.35) }); }
+      if (t < 5.4) return pose(cu);
+      const k = ease(clamp01((t - 5.4) / 0.3));
+      pose({ ...cu, pitch: 0.25 * (1 - k), headX: 0.35 * (1 - k) });
+    },
+  };
+
+  // join the squirrel for a show: beside her (on her right if there is room, else her left),
+  // facing the way she faces; if neither side is free and she is far off, she hops close
+  function show(kind, sec, squirrel) {
+    const sq = squirrel.group.position, h = squirrel.group.rotation.y;
+    let spot = null;
+    for (const side of [1, -1]) for (const r of [0.75, 0.95, 0.6]) {
+      const x = sq.x - Math.cos(h) * r * side, z = sq.z + Math.sin(h) * r * side;
+      if (!spot && freeAt(x, z)) spot = [x, z];
+    }
+    if (spot) {
+      const far = Math.hypot(spot[0] - g.position.x, spot[1] - g.position.z) > 0.3;
+      g.position.set(spot[0], 0, spot[1]);
+      if (far) g.scale.setScalar(0.3);                     // a little pop as she arrives
+    } else if (Math.hypot(sq.x - g.position.x, sq.z - g.position.z) > 2.5) hopNear(sq, h);
+    heading = h;
+    trail.length = 0;
+    react = { kind, t: 0, sec, face: h };
   }
 
   return {
@@ -244,6 +307,7 @@ export function createKitten() {
     hopNear,
     // the squirrel does something with her: 'purr' (being petted), 'dance', 'hug' or 'nap'
     react(kind, sec) { react = { kind, t: 0, sec }; },
+    show,
     get busy() { return !!react; },
     headPosition: () => head.getWorldPosition(tmp).clone(),
   };
