@@ -774,9 +774,14 @@ export function buildScene(scene, renderer) {
   // Inner walls: real blocks. Where one is cut off (its top, and any end that meets
   // an outer wall) it shows the dark section colour, as in an architect's cut-away model.
   const inner = mat(0xffffff, plasterTex, { roughness: 1 }), cut = mat(0x3b3036, null, { roughness: 1 });
+  const meterUV = (geo, w, h, d) => {                     // a box's UVs in metres, face by face (+x -x +y -y +z -z)
+    const uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0], uv.getY(k) * dims[f][1]); }
+    return geo;
+  };
   const block = (x0, x1, z0, z1, ends = '', y0 = 0, y1 = H) => {
     const faces = ['+x', '-x', '+y', '-y', '+z', '-z'].map(k => (k === '+y' ? y1 >= H : ends.includes(k)) ? cut : inner);
-    return add(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), faces, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    return add(meterUV(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), x1 - x0, y1 - y0, z1 - z0), faces, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   };
   function partition(axis, at, from, to, doors = [], ends = '', t = T) {
     const lo = axis === 'x' ? '-x' : '-z', hi = axis === 'x' ? '+x' : '+z';
@@ -2750,7 +2755,8 @@ export function buildScene(scene, renderer) {
   // The outer walls are inward sheets that vanish from outside, so this skin faces out.
   // The roof would hide the rooms from the views above, so it shows only while the
   // camera is out in the yard (setOutdoors).
-  const houseRoof = group(0, 0, 0);
+  const houseRoof = group(0, 0, 0), roofMats = [];
+  let houseSkinMat = null;
   {
     const EH = H + 0.15, [d0, d1] = YARD_DOOR, sh = new THREE.Shape();
     const lx = v => XE / 2 - v;                                  // plan x to the skin's own x (it faces south)
@@ -2759,6 +2765,7 @@ export function buildScene(scene, renderer) {
     const skinGeo = new THREE.ShapeGeometry(sh), uv = skinGeo.attributes.uv, ps = skinGeo.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i), ps.getY(i));     // a metre of siding per tile
     const skin = add(skinGeo, yardMat(0xffffff, sidingTex), XE / 2, 0, -0.004);
+    houseSkinMat = skin.material;
     skin.rotation.y = Math.PI;
     skin.castShadow = false;
     // corner boards
@@ -2784,7 +2791,7 @@ export function buildScene(scene, renderer) {
     const slope = (za, ya, zb, yb) => {
       const L = Math.hypot(zb - za, yb - ya), t = shingleTex.clone();
       t.needsUpdate = true; t.repeat.set(W / 0.5, L / 0.5);
-      const m = yardMat(0xffffff, t); m.side = THREE.DoubleSide;
+      const m = yardMat(0xffffff, t); m.side = THREE.DoubleSide; roofMats.push(m);
       const o = add(new THREE.PlaneGeometry(W, L), m, XE / 2, (ya + yb) / 2, (za + zb) / 2, houseRoof);
       o.rotation.x = Math.atan2(zb - za, yb - ya);
       o.castShadow = false;
@@ -3134,6 +3141,238 @@ export function buildScene(scene, renderer) {
   }
 
 
+
+  // ---------- the magic house: a wizard-castle theme for Everly's home ----------
+  // On by default (M or the "Magic house" button turns it off and on). The walls become
+  // castle stone and the floors dark old wood; the ceilings turn into a night sky full of
+  // stars; candles float in every room; pennants hang on the walls; there is a tall case
+  // of spell books, a bubbling cauldron, a broomstick, an owl on its perch, potions on the
+  // kitchen counter, a wand on the dining table and an open spell book floating over the
+  // coffee table. (A magical theme of our own, not any particular story's.)
+  const magic = { on: false };
+  let magicTick = () => {};
+  {
+    const mg = group(0, 0, 0), stat = group(0, 0, 0, 0, mg);
+    live.add(mg);
+    const stoneWallTex = tex(512, 512, (g, s2) => {                 // dressed stone blocks; one tile = 1.6 m
+      g.fillStyle = '#4e4840'; g.fillRect(0, 0, s2, s2);
+      const rows = 8, cols = 4, bh = s2 / rows, bw = s2 / cols;
+      for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
+        const x = (c + (r % 2) * 0.5) * bw;
+        g.fillStyle = `hsl(${28 + rand() * 14}, ${7 + rand() * 9}%, ${50 + rand() * 16}%)`;
+        g.fillRect(x + 3, r * bh + 3, bw - 6, bh - 6);
+      }
+      for (let i = 0; i < 3500; i++) { g.fillStyle = rand() < 0.5 ? 'rgba(30,25,20,0.12)' : 'rgba(255,245,225,0.1)'; g.fillRect(rand() * s2, rand() * s2, 2, 2); }
+    }, 0.625, 0.625);
+    const nightTex = tex(1024, 1024, (g, s2) => {                    // a night sky for the ceilings; one tile = 4 m
+      const bg = g.createRadialGradient(s2 / 2, s2 / 2, 0, s2 / 2, s2 / 2, s2 * 0.75);
+      bg.addColorStop(0, '#2a2f6e'); bg.addColorStop(1, '#141737');
+      g.fillStyle = bg; g.fillRect(0, 0, s2, s2);
+      for (let i = 0; i < 8; i++) { const x = rand() * s2, y = rand() * s2, cl = g.createRadialGradient(x, y, 0, x, y, 120); cl.addColorStop(0, 'rgba(120,110,190,0.25)'); cl.addColorStop(1, 'rgba(120,110,190,0)'); g.fillStyle = cl; g.fillRect(0, 0, s2, s2); }
+      for (let i = 0; i < 420; i++) { const r = rand() < 0.9 ? 1 + rand() * 1.5 : 3 + rand() * 2; g.fillStyle = rand() < 0.8 ? '#fff8e0' : '#cfe0ff'; g.beginPath(); g.arc(rand() * s2, rand() * s2, r, 0, Math.PI * 2); g.fill(); }
+    }, 0.25, 0.25);
+    ceiling.material = ceiling.material.clone();                   // (Natalie's house shares the plain one)
+    const ceilMat = ceiling.material, keep = { wallMap: wallMat.map, wallBump: wallMat.bumpMap, innerMap: inner.map, skinMap: houseSkinMat.map };
+
+    cur = stat;
+    const darkWood = mat(0x4a2e1e, null, { roughness: 0.7 }), brass2 = gold;
+    // pennants: four colourways, each with a golden emblem (sun, moon, star, comet)
+    const pennant = (bg, trimC, emblem, x, z, rotY) => {
+      const t = tex(256, 512, (g) => {
+        g.clearRect(0, 0, 256, 512);
+        g.beginPath(); g.moveTo(16, 0); g.lineTo(240, 0); g.lineTo(240, 420); g.lineTo(128, 500); g.lineTo(16, 420); g.closePath();
+        g.fillStyle = bg; g.fill(); g.lineWidth = 12; g.strokeStyle = trimC; g.stroke();
+        g.fillStyle = trimC; g.strokeStyle = trimC; g.lineWidth = 8;
+        const cx2 = 128, cy2 = 220;
+        if (emblem === 'sun') { g.beginPath(); g.arc(cx2, cy2, 36, 0, Math.PI * 2); g.fill(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.beginPath(); g.moveTo(cx2 + Math.cos(a) * 46, cy2 + Math.sin(a) * 46); g.lineTo(cx2 + Math.cos(a) * 70, cy2 + Math.sin(a) * 70); g.stroke(); } }
+        if (emblem === 'moon') { g.beginPath(); g.arc(cx2, cy2, 62, 0, Math.PI * 2); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(cx2 + 30, cy2 - 18, 56, 0, Math.PI * 2); g.fill(); }
+        if (emblem === 'star') { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 28 : 70; g.lineTo(cx2 + Math.cos(a) * r, cy2 + Math.sin(a) * r); } g.closePath(); g.fill(); }
+        if (emblem === 'comet') { g.beginPath(); g.arc(cx2 + 30, cy2 - 30, 26, 0, Math.PI * 2); g.fill(); for (const o of [-14, 0, 14]) { g.beginPath(); g.moveTo(cx2 + 20 + o * 0.4, cy2 - 20 + o); g.lineTo(cx2 - 60 + o * 0.6, cy2 + 60 + o * 0.3); g.stroke(); } }
+        for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(16, 380 + k * 14); g.lineTo(240, 380 + k * 14); g.lineWidth = 4; g.stroke(); }
+      });
+      const pg = group(x, 0, z, rotY);
+      const flag = add(new THREE.PlaneGeometry(0.5, 1.0), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide }), 0, 1.85, 0.03, pg);
+      flag.castShadow = false;
+      cyl(0.012, 0.012, 0.62, brass2, 0, 2.36, 0.04, pg).rotation.z = Math.PI / 2;
+      for (const sx of [-1, 1]) ball(0.022, brass2, sx * 0.31, 2.36, 0.04, pg);
+    };
+    pennant('#8e1b22', '#e8b84a', 'sun', 0.9, 0.012, 0);
+    pennant('#1d5a3a', '#cfd6dc', 'moon', 3.95, 0.012, 0);
+    pennant('#1d2f6e', '#c98f4a', 'star', 6.3, ZM - T / 2 - 0.012, Math.PI);
+    pennant('#d8a520', '#1e1a16', 'comet', 8.6, ZM - T / 2 - 0.012, Math.PI);
+    // a tall case of spell books against the living room's north wall
+    {
+      const x0 = 0.25, x1 = 1.55, d = 0.32, h = 2.0, z = ZL - d / 2 - 0.01;
+      for (const x of [x0 + 0.02, x1 - 0.02]) box(0.04, h, d, darkWood, x, h / 2, z);
+      box(x1 - x0, 0.04, d, darkWood, (x0 + x1) / 2, h - 0.02, z);
+      box(x1 - x0, 0.02, 0.01, darkWood, (x0 + x1) / 2, h / 2, ZL - 0.012);
+      flat(x1 - x0, h, darkWood, (x0 + x1) / 2, h / 2, ZL - 0.012, cur).rotation.y = Math.PI;
+      const bookC = [0x6e1d24, 0x1d4a34, 0x22306a, 0x5a3a20, 0x6b4a8a, 0x8a6a2a, 0x3a2a1a, 0x7a2a4a];
+      for (let sh = 0; sh < 5; sh++) {
+        const y = 0.08 + sh * 0.38;
+        box(x1 - x0 - 0.06, 0.03, d - 0.02, darkWood, (x0 + x1) / 2, y, z);
+        let x = x0 + 0.06;
+        while (x < x1 - 0.1) {
+          const t = 0.03 + rand() * 0.035, bh = 0.2 + rand() * 0.11, lean = rand() < 0.08 ? 0.25 : 0;
+          const b = box(t, bh, d - 0.08, mat(bookC[(rand() * bookC.length) | 0], null, { roughness: 0.75 }), x + t / 2, y + 0.015 + bh / 2, z + 0.02);
+          b.rotation.z = lean;
+          if (rand() < 0.5) box(t + 0.002, 0.01, d - 0.07, brass2, x + t / 2, y + 0.015 + bh * 0.8, z + 0.02);
+          x += t + 0.004 + lean * 0.1;
+        }
+      }
+      // a crystal ball on top
+      cyl(0.05, 0.06, 0.04, brass2, 1.2, h + 0.02, z);
+      ball(0.07, new THREE.MeshPhysicalMaterial({ color: 0xd8e6ff, transmission: 0.6, roughness: 0.05, emissive: 0x7088ff, emissiveIntensity: 0.4 }), 1.2, h + 0.11, z);
+    }
+    // potions on the kitchen counter
+    [[0xff5aa0, 5.2], [0x5ae07a, 5.38], [0x5aa8ff, 5.56], [0xb05aff, 5.74], [0xffc83a, 5.92]].forEach(([c, x], i) => {
+      const hgt = 0.1 + (i % 3) * 0.03;
+      add(new THREE.SphereGeometry(0.045, 16, 12), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6, roughness: 0.2, transparent: true, opacity: 0.85 }), x, 0.94, 0.14).scale.y = 1.1;
+      cyl(0.016, 0.02, hgt * 0.6, new THREE.MeshStandardMaterial({ color: 0xdfeee8, roughness: 0.1, transparent: true, opacity: 0.6 }), x, 0.98 + hgt * 0.3, 0.14);
+      cyl(0.017, 0.015, 0.025, mat(0x9b7357), x, 0.99 + hgt * 0.6, 0.14);
+    });
+    // a wand on the dining table
+    cyl(0.006, 0.009, 0.32, mat(0x3a2418, null, { roughness: 0.5 }), 7.4, 0.766, 2.2).rotation.z = Math.PI / 2;
+    cyl(0.011, 0.011, 0.05, brass2, 7.55, 0.766, 2.2).rotation.z = Math.PI / 2;
+    // the cauldron, on three stubby legs, between the living room and the dining table
+    const cauldron = { x: 5.75, z: 3.2 };
+    {
+      const cg = group(cauldron.x, 0, cauldron.z), iron2 = mat(0x1e1c22, null, { roughness: 0.45, metalness: 0.6 });
+      add(turn([[0.0, 0.1], [0.18, 0.11], [0.27, 0.22], [0.28, 0.36], [0.24, 0.48], [0.25, 0.5], [0.27, 0.52], [0.23, 0.52]], 40), iron2, 0, 0, 0, cg);
+      for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; cyl(0.025, 0.03, 0.12, iron2, Math.cos(a) * 0.15, 0.06, Math.sin(a) * 0.15, cg); }
+      for (const s2 of [-1, 1]) add(new THREE.TorusGeometry(0.04, 0.008, 6, 16), iron2, s2 * 0.27, 0.46, 0, cg).rotation.y = Math.PI / 2;
+    }
+    // the broomstick, leaning against the hallway wall
+    const broomG = group(XH + 0.13, 0.66, 4.65, 0, mg);
+    {
+      broomG.rotation.z = 0.12;
+      cyl(0.016, 0.018, 1.3, mat(0x7a5232, null, { roughness: 0.6 }), 0, 0.05, 0, broomG);
+      add(new THREE.ConeGeometry(0.11, 0.38, 24, 1, true), mat(0xd9b46a, null, { roughness: 0.95, side: THREE.DoubleSide }), 0, -0.48, 0, broomG).rotation.x = Math.PI;
+      cyl(0.03, 0.03, 0.04, mat(0x7a2a2a), 0, -0.3, 0, broomG);
+    }
+    // the owl on its perch, in the bedroom by the north wall
+    const owl = { x: 2.8, z: 9.55 };
+    const owlHead = (() => {
+      const og = group(owl.x, 0, owl.z, Math.PI);
+      cyl(0.13, 0.15, 0.025, darkWood, 0, 0.012, 0, og);
+      cyl(0.018, 0.018, 1.2, darkWood, 0, 0.6, 0, og);
+      cyl(0.015, 0.015, 0.36, darkWood, 0, 1.2, 0, og).rotation.z = Math.PI / 2;
+      const brown = mat(0x8a6a4a, null, { roughness: 0.9 }), cream2 = mat(0xf0e2c8, null, { roughness: 0.9 });
+      ball(0.075, brown, 0, 1.3, 0, og, 1, 1.25, 0.95);
+      ball(0.06, cream2, 0, 1.28, 0.03, og, 1, 1.15, 0.8);
+      for (const s2 of [-1, 1]) { ball(0.035, brown, s2 * 0.065, 1.3, -0.01, og, 0.5, 1.4, 0.9); for (const t2 of [-1, 0, 1]) cyl(0.004, 0.004, 0.03, mat(0xf0a020), s2 * 0.025 + t2 * 0.01, 1.21, 0.035, og); }
+      const hg = group(0, 1.42, 0, 0, og);
+      ball(0.065, brown, 0, 0, 0, hg, 1.05, 0.95, 1);
+      for (const s2 of [-1, 1]) {
+        ball(0.026, cream2, s2 * 0.028, 0.005, 0.05, hg, 1, 1, 0.5);
+        ball(0.016, mat(0xf2c030, null, { roughness: 0.3 }), s2 * 0.028, 0.006, 0.062, hg, 1, 1, 0.5);
+        ball(0.008, mat(0x111111, null, { roughness: 0.2 }), s2 * 0.028, 0.006, 0.07, hg);
+        add(new THREE.ConeGeometry(0.014, 0.04, 8), brown, s2 * 0.045, 0.06, 0.0, hg).rotation.z = -s2 * 0.4;
+      }
+      add(new THREE.ConeGeometry(0.009, 0.025, 8), mat(0xe0a030), 0, -0.02, 0.07, hg).rotation.x = Math.PI / 2 + 0.6;
+      return hg;
+    })();
+    // the hanging head must stay movable, so the owl's head comes out of the bake
+    mg.attach(owlHead);
+    const owlYaw = owlHead.rotation.y;
+    cur = root;
+
+    // ---- moving things ----
+    // floating candles: instanced (two draw calls), bobbing and flickering
+    const spots2 = [];
+    const scatterIn = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) spots2.push([x0 + rand() * (x1 - x0), 2.05 + rand() * 0.4, z0 + rand() * (z1 - z0), rand() * 6]); };
+    scatterIn(0.4, 3.5, 0.5, 3.5, 9); scatterIn(5.3, 9.0, 1.0, 5.0, 8); scatterIn(4.0, 4.8, 4.2, 5.2, 2); scatterIn(0.4, 4.6, 5.8, 9.6, 8);
+    scatterIn(5.5, 9.1, 5.7, 9.8, 6); scatterIn(5.4, 9.1, 10.4, 13.2, 6); scatterIn(3.9, 4.9, 10.1, 11.3, 1);
+    const candleBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.022, 0.16, 12), mat(0xfff4dc, null, { roughness: 0.6, emissive: 0x332211 }), spots2.length);
+    const flame = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc46a }), spots2.length);
+    candleBody.castShadow = false; flame.castShadow = false;
+    candleBody.frustumCulled = flame.frustumCulled = false;
+    mg.add(candleBody, flame);
+    hideFromAO.push(flame);
+    const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v4 = new THREE.Vector3(), sc4 = new THREE.Vector3();
+    // their warm light: one flickering light in each main room
+    const glow = [[1.9, 2.2, 2.0], [7.2, 2.2, 3.0], [2.4, 2.2, 7.8], [7.2, 2.2, 11.8]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffa860, 0, 6, 2); l.position.set(x, y, z); root.add(l); return l; });
+    // the cauldron's brew: a glowing green surface and bubbles rising from it
+    const brew = add(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({ color: 0x3fd060, emissive: 0x2fbf50, emissiveIntensity: 1.2, roughness: 0.2 }), cauldron.x, 0.47, cauldron.z, mg);
+    brew.rotation.x = -Math.PI / 2; brew.castShadow = false;
+    const bubbles = Array.from({ length: 7 }, (_, i) => { const b = ball(0.02 + (i % 3) * 0.008, brew.material, cauldron.x, 0.48, cauldron.z, mg); b.userData.t = i / 7; return b; });
+    // the floating spell book over the coffee table, with motes of gold circling it
+    const bookG = group(2.7, 0.95, 1.75, 0, mg);
+    {
+      const cover = mat(0x6e1d24, null, { roughness: 0.6 }), page = mat(0xf6ecd2, null, { roughness: 0.9 });
+      for (const s2 of [-1, 1]) {
+        const half = group(0, 0, 0, 0, bookG);
+        half.rotation.z = s2 * 0.18;
+        box(0.17, 0.008, 0.24, cover, s2 * 0.088, 0, 0, half);
+        box(0.16, 0.02, 0.22, page, s2 * 0.085, 0.012, 0, half);
+      }
+    }
+    const motes = Array.from({ length: 6 }, (_, i) => ball(0.008, new THREE.MeshBasicMaterial({ color: 0xffe08a }), 0, 0, 0, bookG));
+    hideFromAO.push(...motes, ...bubbles);
+    // drifting sparkles in the air
+    const nSp = 140, spPos = new Float32Array(nSp * 3), spSeed = [];
+    const rooms = [[0.3, 3.6, 0.3, 3.7], [5.2, 9.2, 0.8, 5.2], [0.3, 4.7, 5.6, 9.8], [5.3, 9.2, 10.2, 13.4]];
+    for (let i = 0; i < nSp; i++) { const r = rooms[i % 4]; spSeed.push([r[0] + rand() * (r[1] - r[0]), 1.1 + rand() * 1.4, r[2] + rand() * (r[3] - r[2]), rand() * 6]); }
+    const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+    const sparkles = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xffe6a0, size: 0.025, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sparkles.frustumCulled = false;
+    root.add(sparkles); hideFromAO.push(sparkles);
+    let t = 0, flare = 0, hoot = 0;
+    magicTick = dt => {
+      if (!magic.on) return;
+      t += dt; flare = Math.max(0, flare - dt * 0.8); hoot = Math.max(0, hoot - dt);
+      spots2.forEach(([x, y, z, ph], i) => {
+        const yy = y + Math.sin(t * 0.8 + ph) * 0.04;
+        m4.compose(v4.set(x, yy, z), q4, sc4.set(1, 1, 1)); candleBody.setMatrixAt(i, m4);
+        const f = 1 + 0.25 * Math.sin(t * 13 + ph * 5) + 0.15 * Math.sin(t * 7.3 + ph) + flare;
+        m4.compose(v4.set(x, yy + 0.1, z), q4, sc4.set(f * 0.8, f * 1.6, f * 0.8)); flame.setMatrixAt(i, m4);
+      });
+      candleBody.instanceMatrix.needsUpdate = flame.instanceMatrix.needsUpdate = true;
+      glow.forEach((l, i) => { l.intensity = (0.9 + 0.12 * Math.sin(t * 9 + i) + 0.06 * Math.sin(t * 23 + i * 2)) * (1 + flare * 2); });
+      bubbles.forEach(b => { const k = (b.userData.t + t * 0.35) % 1, a = b.userData.t * 20; b.position.set(cauldron.x + Math.cos(a) * 0.12 * (1 - k), 0.47 + k * 0.25, cauldron.z + Math.sin(a) * 0.12 * (1 - k)); b.scale.setScalar(1 - k * 0.7); });
+      brew.material.emissiveIntensity = 1.1 + 0.25 * Math.sin(t * 3) + flare;
+      bookG.position.y = 0.95 + Math.sin(t * 1.3) * 0.05; bookG.rotation.y = t * (0.3 + flare * 4); bookG.rotation.x = Math.sin(t * 0.9) * 0.08;
+      motes.forEach((m, i) => { const a = t * 1.5 + i * Math.PI / 3; m.position.set(Math.cos(a) * 0.22, 0.05 + Math.sin(a * 2) * 0.05, Math.sin(a) * 0.22); });
+      for (let i = 0; i < nSp; i++) { const [x, y, z, ph] = spSeed[i]; spPos.set([x + Math.sin(t * 0.3 + ph) * 0.15, y + Math.sin(t * 0.5 + ph * 2) * 0.12, z + Math.cos(t * 0.27 + ph) * 0.15], i * 3); }
+      spGeo.attributes.position.needsUpdate = true;
+      sparkles.material.opacity = 0.55 + 0.25 * Math.sin(t * 2);
+      owlHead.rotation.y = owlYaw + (hoot > 0 ? Math.sin(hoot * 6) * 1.2 : Math.sin(t * 0.4) * 0.6);
+      owlHead.position.y = 1.42 + (hoot > 0 ? Math.abs(Math.sin(hoot * 10)) * 0.02 : 0);
+    };
+    function setMagic(on) {
+      magic.on = on;
+      wallMat.map = on ? stoneWallTex : keep.wallMap; wallMat.bumpMap = on ? stoneWallTex : keep.wallBump; wallMat.bumpScale = on ? 1.4 : 0.5; wallMat.needsUpdate = true;
+      inner.map = on ? stoneWallTex : keep.innerMap; inner.needsUpdate = true;
+      floor.material.color.set(on ? 0x8a6446 : 0xffffff);
+      ceilMat.map = on ? nightTex : null; ceilMat.emissiveMap = on ? nightTex : null;
+      ceilMat.emissive.set(on ? 0xffffff : 0x000000); ceilMat.emissiveIntensity = on ? 0.45 : 0; ceilMat.color.set(on ? 0xffffff : 0xfffaf4); ceilMat.needsUpdate = true;
+      houseSkinMat.map = houseSkinMat.emissiveMap = on ? stoneWallTex : keep.skinMap; houseSkinMat.needsUpdate = true;
+      for (const m of roofMats) m.color.set(on ? 0x7a7f96 : 0xffffff);              // slate grey, or pink again
+      mg.visible = sparkles.visible = on;
+      for (const l of glow) l.intensity = 0;
+    }
+    Object.assign(magic, {
+      set: setMagic, cauldron, owl, book: { x: 2.7, z: 1.75 }, broom: { x: XH + 0.13, z: 4.65, obj: broomG },
+      flash() { flare = 1.2; }, hoot() { hoot = 1.6; },
+    });
+    // bake the still things into a few meshes (one per material)
+    stat.updateMatrixWorld(true);
+    {
+      const buckets = new Map();
+      stat.traverse(o => { if (o.isMesh) { const k = o.material.uuid; if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(o); } });
+      const inv = stat.matrixWorld.clone().invert();
+      for (const meshes of buckets.values()) {
+        if (meshes.length < 2) continue;
+        const parts = meshes.map(o => { const gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const n of Object.keys(gg.attributes)) if (!['position', 'normal', 'uv'].includes(n)) gg.deleteAttribute(n); if (!gg.attributes.uv) gg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(gg.attributes.position.count * 2), 2)); return gg.applyMatrix4(inv.clone().multiply(o.matrixWorld)); });
+        const merged = new THREE.Mesh(mergeGeometries(parts), meshes[0].material);
+        merged.castShadow = merged.receiveShadow = true;
+        stat.add(merged);
+        meshes.forEach(o => o.removeFromParent());
+      }
+    }
+    setMagic(true);
+  }
+
   // Almost nothing in the room moves. Fold every mesh that shares a material into one
   // world-space mesh (hundreds of draw calls become a few dozen), then freeze
   // all transforms.
@@ -3461,6 +3700,7 @@ export function buildScene(scene, renderer) {
   // Eases every door, window, wardrobe and switch towards its state. Returns the
   // ones that finished moving this frame (so the squirrel's map can be redrawn).
   function update(dt) {
+    magicTick(dt);
     const settled = [];
     for (const it of interactables) {
       if (it.kind !== 'switch') continue;
@@ -3478,5 +3718,5 @@ export function buildScene(scene, renderer) {
   renderSunDepth();
   for (const o of outdoorOnly) o.visible = false;
 
-  return { setSkyMood, tickSky, get sunPower() { return sun.intensity; }, setOutdoors(k) { outK = k; applyOutdoors(); for (const o of outdoorOnly) o.visible = k > 0.5; }, hideFromAO, volumetric, setSun, setWind, renderSunDepth, lamps, setLamp, interactables, update, plan: { x: CX, z: CZ }, yard, inNatalie: v => v.x + CX > NAT.x0 && v.x + CX < NAT.x1 && v.z + CZ > NAT.z0 && v.z + CZ < NAT.z1 };
+  return { magic, setSkyMood, tickSky, get sunPower() { return sun.intensity; }, setOutdoors(k) { outK = k; applyOutdoors(); for (const o of outdoorOnly) o.visible = k > 0.5; }, hideFromAO, volumetric, setSun, setWind, renderSunDepth, lamps, setLamp, interactables, update, plan: { x: CX, z: CZ }, yard, inNatalie: v => v.x + CX > NAT.x0 && v.x + CX < NAT.x1 && v.z + CZ > NAT.z0 && v.z + CZ < NAT.z1 };
 }

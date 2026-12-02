@@ -142,6 +142,30 @@ export function createKitten() {
   }
   mesh(ball(0.016, 12, 8), white, seg);                    // a white tip
 
+  // ---------- the magic house's look: a wizard hat (instead of the sailor hat), a cape and a scarf ----------
+  const wiz = [];
+  {
+    const hatMat = soft(0x2b2459), gold2 = new THREE.MeshStandardMaterial({ color: 0xe8c45a, metalness: 0.6, roughness: 0.35 });
+    const wh = pivot(head, 0, 0.13, -0.01);
+    wh.rotation.set(-0.15, 0, -0.08);
+    mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 32), hatMat, wh);
+    const cone = mesh(new THREE.ConeGeometry(0.07, 0.21, 32, 6), hatMat, wh, 0, 0.11, 0);
+    { const p = cone.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = (p.getY(i) + 0.105) / 0.21; p.setX(i, p.getX(i) + 0.04 * k * k); } cone.geometry.computeVertexNormals(); }
+    mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.025, 32, 1, true), gold2, wh, 0, 0.018, 0);
+    for (const [a, y] of [[0.4, 0.07], [2.6, 0.1], [4.4, 0.13]]) { const r = 0.068 * (1 - y / 0.21) + 0.002; mesh(new THREE.SphereGeometry(0.008, 8, 6), gold2, wh, Math.sin(a) * r, y, Math.cos(a) * r); }
+    const capeMat = soft(0x1f1b33); capeMat.side = THREE.DoubleSide;
+    const cape = mesh(new THREE.CylinderGeometry(0.09, 0.19, 0.33, 32, 1, true, Math.PI * 0.35, Math.PI * 1.3), capeMat, body, 0, 0.245, -0.005);
+    cape.scale.z = 0.9;
+    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 32;
+    const sg = sc.getContext('2d'); for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? '#e8b84a' : '#6b2a7a'; sg.fillRect(i * 16, 0, 16, 32); }
+    const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+    const scarf = mesh(new THREE.TorusGeometry(0.075, 0.026, 10, 32), new THREE.MeshStandardMaterial({ map: st, roughness: 0.9 }), body, 0, 0.42, 0);
+    scarf.rotation.x = Math.PI / 2;
+    wiz.push(wh, cape, scarf);
+    wiz.forEach(o => { o.visible = false; });
+  }
+  function setWizard(on) { wiz.forEach(o => { o.visible = on; }); hat.visible = !on; }
+
   // ---------- behaviour ----------
   let walker = null, phase = 0, walk = 0, time = 0, sit = 0, heading = 0, idle = 0, stuck = 0, blinkIn = 3, blink = 0, twitch = 0;
   let react = null;                                       // { kind, t, sec }
@@ -307,6 +331,7 @@ export function createKitten() {
     hopNear,
     // the squirrel does something with her: 'purr' (being petted), 'dance', 'hug' or 'nap'
     react(kind, sec) { react = { kind, t: 0, sec }; },
+    setWizard,
     show,
     get busy() { return !!react; },
     headPosition: () => head.getWorldPosition(tmp).clone(),

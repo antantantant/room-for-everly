@@ -175,6 +175,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
       case 'cupcake': return bundle(mk(new THREE.CylinderGeometry(0.032, 0.024, 0.04, 16), 0xf7a8c4, 0, 0.02, 0), mk(new THREE.SphereGeometry(0.035, 14, 10), 0xfffafa, 0, 0.05, 0), mk(new THREE.SphereGeometry(0.011, 8, 6), 0xe0324d, 0, 0.085, 0));
       case 'yogurt': return bundle(mk(new THREE.CylinderGeometry(0.035, 0.028, 0.07, 16), 0xffffff, 0, 0.035, 0), mk(new THREE.CylinderGeometry(0.036, 0.036, 0.005, 16), 0xd9c8f0, 0, 0.072, 0));
       case 'milk': return bundle(mk(new THREE.BoxGeometry(0.06, 0.13, 0.06), 0xffffff, 0, 0.065, 0), mk(new THREE.ConeGeometry(0.045, 0.04, 4), 0xf7a8c4, 0, 0.15, 0));
+      case 'wand': return bundle(mk(new THREE.CylinderGeometry(0.004, 0.007, 0.26, 8), 0x3a2418, 0, 0.06, 0.02), mk(new THREE.SphereGeometry(0.008, 8, 6), 0xffe08a, 0, 0.19, 0.02));
       case 'spoon': return bundle(mk(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 8), 0xf7a8c4, 0, -0.06, 0.02));
       case 'toothbrush': return bundle(mk(new THREE.CylinderGeometry(0.006, 0.006, 0.15, 8), 0xbfe6d6, 0, 0.02, 0), mk(new THREE.BoxGeometry(0.014, 0.025, 0.018), 0xffffff, 0, 0.09, 0.008));
       case 'crayon': return bundle(mk(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 8), pick([0xf47aa0, 0x7fc7f2, 0xffd34d, 0x9ad87a]), 0, -0.02, 0.02));
@@ -318,6 +319,46 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
       yield* blend({ legR: 0, pitch: 0.25, aLx: 0.3, aRx: 0.3, aLs: 0.9, aRs: 0.9, headX: 0.35, y: y0, roll: 0 }, 0.5); // and a curtsy
       yield* wait(0.7);
       yield* blend({ pitch: 0, headX: 0 }, 0.3);
+    } },
+    // the magic house
+    magicBrew: { title: 'Brew a potion', cost: 0.04, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const c = room.magic.cauldron, v = W(c.x, 0, c.z);
+      yield* faceTo(v.x, v.z); inHand(prop('spoon'));
+      yield* wait(4, (k, t, dt) => { stir(t); emitEvery(dt, 5, 'bubble', W(c.x, 0.56, c.z), { spread: 0.1, v: [0, 0.3, 0], life: 1.2, size: 0.06 }); });
+      room.magic.flash();
+      emit('spark', W(c.x, 0.7, c.z), { n: 22, spread: 0.2, v: [0, 0.8, 0], vr: 0.4, life: 1.4, size: 0.08 });
+      yield* wait(0.9, () => { A.aLx = A.aRx = -2.6; A.aLs = A.aRs = 0.6; });
+    } },
+    magicSpell: { title: 'Cast a spell', cost: 0.04, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const b = room.magic.book, v = W(b.x, 0.95, b.z);
+      yield* faceTo(v.x, v.z); inHand(prop('wand'));
+      const tip = () => { const [fx, fz] = forward(A.h); return new THREE.Vector3(A.x + fx * 0.32, A.y + 0.95, A.z + fz * 0.32); };
+      yield* blend({ aRx: -2.4, aRs: 0.2 }, 0.3);
+      yield* wait(1.4, (k, t, dt) => { A.aRx = -2.0 - Math.sin(t * 9) * 0.6; A.aRs = 0.2 + Math.cos(t * 9) * 0.3; emitEvery(dt, 14, 'spark', tip(), { v: [0, 0.15, 0], vr: 0.15, life: 0.8, size: 0.05 }); });
+      room.magic.flash();
+      emit('spark', v, { n: 34, spread: 0.3, v: [0, 0.6, 0], vr: 0.6, life: 1.6, size: 0.08 });
+      yield* wait(1.2, () => { A.aRx = -2.8; A.aLx = -2.2; A.aLs = 0.6; });
+    } },
+    magicBroom: { title: 'Fly on the broomstick!', cost: 0.12, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const br = room.magic.broom, v = W(br.x + 0.45, 0, br.z);
+      yield* walk(v.x, v.z, PI);
+      borrow(br.obj, group, new THREE.Vector3(0, 0.24, 0.05), new THREE.Euler(PI / 2, 0, 0));
+      const x0 = A.x, z0 = A.z, h0 = A.h;
+      yield* wait(1.0, k => { A.y = 0.01 + ease(k) * 0.75; A.legL = A.legR = -1.2 * k; A.aLx = A.aRx = -1.1 * k; });
+      yield* wait(4.5, (k, t, dt) => {
+        const a = t * 2.2;
+        A.x = x0 + Math.sin(a) * 0.22; A.z = z0 + (1 - Math.cos(a)) * 0.22 * 0.6; A.h = h0 + Math.cos(a) * 0.6;
+        A.y = 0.76 + Math.sin(t * 3) * 0.08; A.roll = -Math.cos(a) * 0.2; A.pitch = Math.sin(t * 3) * 0.06;
+        emitEvery(dt, 10, 'spark', group.position.clone().add(new THREE.Vector3(0, 0.2, 0)), { v: [0, -0.1, 0], vr: 0.1, life: 0.9, size: 0.05 });
+      });
+      yield* wait(1.0, k => { A.x += (x0 - A.x) * k; A.z += (z0 - A.z) * k; A.h = h0; A.roll = 0; A.pitch = 0; A.y = 0.76 - ease(k) * 0.75; });
+      A.y = 0.01; A.legL = A.legR = 0;
+    } },
+    magicOwl: { title: 'Say hello to the owl', cost: 0.01, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const o = room.magic.owl, v = W(o.x, 1.45, o.z);
+      yield* faceTo(v.x, v.z);
+      room.magic.hoot();
+      yield* wait(2.6, (k, t, dt) => { A.aRx = -2.5 + Math.sin(t * 8) * 0.35; A.aRs = 0.3; A.headX = -0.3; emitEvery(dt, 1.5, 'heart', v.clone().add(new THREE.Vector3(0, 0.15, 0)), { v: [0, 0.3, 0], life: 1.3, size: 0.06 }); });
     } },
     // her friend the kitten
     kittenPet: { title: 'Pet the kitten', cost: -0.02, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.42); kitten.react('purr', 3.6); yield* wait(3.5, (k, t, dt) => { A.aRx = -1.35 + Math.sin(t * 5) * 0.25; A.aRs = 0.1; A.headZ = 0.12; emitEvery(dt, 1.4, 'heart', kitten.headPosition().add(new THREE.Vector3(0, 0.15, 0)), { v: [0, 0.3, 0], life: 1.4, size: 0.07 }); }); } },
@@ -728,6 +769,12 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
         { box: box(9.8, 11.2, 0.6, 0.8, -17.4, -16.8), acts: ['natDraw'] },
         { box: box(10.15, 12.15, 0, 0.03, -12.46, -9.66), acts: ['rugDance', 'rugRoll', 'rugTummy'], rug: true },
       ] : []),
+      ...(room.magic ? [
+        { box: box(room.magic.cauldron.x - 0.3, room.magic.cauldron.x + 0.3, 0, 0.55, room.magic.cauldron.z - 0.3, room.magic.cauldron.z + 0.3), acts: ['magicBrew'] },
+        { box: box(2.55, 2.85, 0.85, 1.05, 1.6, 1.9), acts: ['magicSpell'] },
+        { box: box(3.76, 4.05, 0, 1.3, 4.5, 4.8), acts: ['magicBroom'], reach: 0.45 },
+        { box: box(2.65, 2.95, 0, 1.5, 9.4, 9.7), acts: ['magicOwl'], reach: 0.5 },
+      ] : []),
       { box: box(room.yard.bounds.x0, room.yard.bounds.x1, 0, 0.03, room.yard.bounds.z0, room.yard.bounds.z1), acts: ['grassClouds', 'cartwheel', 'rugRoll', 'rugHop'], rug: true },
     ] : []),
   ];
@@ -759,6 +806,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     let best = null, bestScore = Infinity;
     for (const spot of spots) {
       if (spot.it && isCarried(spot.it.obj)) continue;
+      if (!spot.acts.some(id => !ACT[id].ok || ACT[id].ok())) continue;   // nothing it offers can be done just now
       if (spot.it && p.distanceToSquared(spot.it.obj.getWorldPosition(tmp)) > 9) continue;
       const b = boundsOf(spot);
       if (b.min.y > 1.9) continue;

@@ -324,5 +324,43 @@ export function createSquirrel() {
     skirt.material.color.set(color);
   };
 
-  return { group: g, parts: { head, armL: arms[1], armR: arms[0], legL: legs[1], legR: legs[0], tail, zzz }, setFace, setDress };
+  // The magic house's look: a pointed wizard hat with golden stars, a long dark cape
+  // and a striped scarf. setWizard(true / false) puts it on or takes it off.
+  const wizard = new THREE.Group();
+  wizard.visible = false;
+  {
+    const hatMat = soft(0x2b2459), gold2 = new THREE.MeshStandardMaterial({ color: 0xe8c45a, metalness: 0.6, roughness: 0.35 });
+    const hat = pivot(head, 0, 0.395, -0.01);
+    hat.rotation.set(-0.12, 0, 0.06);
+    mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 40), hatMat, hat, 0, 0, 0);
+    const cone = mesh(new THREE.ConeGeometry(0.11, 0.3, 40, 6), hatMat, hat, 0, 0.155, 0);
+    { const p = cone.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = (y + 0.15) / 0.3; p.setX(i, p.getX(i) - 0.05 * k * k); } cone.geometry.computeVertexNormals(); }   // the tip flops a little
+    mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.035, 40, 1, true), gold2, hat, 0, 0.025, 0);
+    const star = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + Math.PI / 2, r = k % 2 ? 0.009 : 0.022; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const starGeo = new THREE.ShapeGeometry(star);
+    for (const [a, y] of [[0.3, 0.09], [2.2, 0.13], [4.1, 0.1], [1.2, 0.19], [3.3, 0.2]]) {
+      const r = 0.105 * (1 - (y - 0.005) / 0.3) + 0.003, st = mesh(starGeo, gold2, hat, Math.sin(a) * r, y, Math.cos(a) * r);
+      st.rotation.y = a;
+    }
+    // the cape, from her shoulders to her heels, open at the front
+    const capeMat = soft(0x1f1b33); capeMat.side = THREE.DoubleSide;
+    const cape = mesh(new THREE.CylinderGeometry(0.13, 0.27, 0.46, 40, 1, true, Math.PI * 0.35, Math.PI * 1.3), capeMat, g, 0, 0.29, -0.005);
+    cape.scale.z = 0.9;
+    const lining = soft(0x6b2a7a); lining.side = THREE.BackSide;
+    const capeIn = mesh(new THREE.CylinderGeometry(0.128, 0.268, 0.455, 40, 1, true, Math.PI * 0.35, Math.PI * 1.3), lining, g, 0, 0.29, -0.005);
+    capeIn.scale.z = 0.9;
+    // a striped scarf round her neck, one end hanging down the front
+    const sc = canvas(256, 32), sg = sc.getContext('2d');
+    for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? '#e8b84a' : '#6b2a7a'; sg.fillRect(i * 16, 0, 16, 32); }
+    const scarfMat = soft(null, toTexture(sc));
+    const ring = mesh(new THREE.TorusGeometry(0.115, 0.04, 12, 40), scarfMat, g, 0, 0.5, 0.0);
+    ring.rotation.x = Math.PI / 2;
+    const end = mesh(new THREE.BoxGeometry(0.06, 0.2, 0.025), scarfMat, g, -0.06, 0.4, 0.13);
+    end.rotation.set(0.25, 0, 0.12);
+    wizard.userData.parts = [hat, cape, capeIn, ring, end];
+  }
+  wizard.userData.parts.forEach(o => { o.visible = false; });
+  const setWizard = on => { wizard.userData.parts.forEach(o => { o.visible = on; }); };
+
+  return { group: g, parts: { head, armL: arms[1], armR: arms[0], legL: legs[1], legR: legs[0], tail, zzz }, setFace, setDress, setWizard };
 }

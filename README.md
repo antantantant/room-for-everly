@@ -19,6 +19,10 @@ East is the left of the sketch, so every window faces the sunrise:
 
 The parts of the sketch marked "not in" are left open, like courtyards.
 
+## The magic house
+
+Everly's home is now a little wizard castle (M or the "Magic house" button turns it off and on): castle-stone walls, dark old floorboards, ceilings like a starry night sky, candles floating and flickering in every room, coloured pennants with golden suns, moons, stars and comets, a tall case of spell books with a crystal ball, potions glowing on the kitchen counter, a wand on the dining table, an open spell book floating over the coffee table with gold motes circling it, a bubbling green cauldron, a broomstick in the hallway and an owl on its perch in the bedroom. The squirrel and the kitten wear pointed wizard hats with golden stars, long dark capes and striped scarves. With R she can brew a potion at the cauldron, cast a spell at the floating book (every candle flares), fly on the broomstick, or say hello to the owl. It is a magical theme of our own, not any particular story's.
+
 ## N: a little show
 
 Press N anywhere and the squirrel and the kitten put on a show together, side by side and in step (the kitten pops over to her side if she is not already there), picked at random (never the same one twice running): three star jumps ending in a spinning jump with sparkles, a song (a new little sung tune each time, with musical notes floating up, when the sound is on), or ballet: up on her toes with her arms in a round, two pirouettes, an arabesque, and a curtsy.

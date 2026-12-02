@@ -35,7 +35,7 @@
 <script>
 // GitHub Pages lets browsers keep this page for ten minutes. If a newer version has
 // been published since, fetch it fresh (which also refreshes the browser's copy) and reload once.
-const BUILD = '29';
+const BUILD = '30';
 fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
   const live = (t.match(/const BUILD = '([^']+)'/) || [])[1];
   if (!live || live === BUILD) return;
@@ -54,7 +54,7 @@ fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
 <body>
 <div id="label">
   <h1>Room for Everly</h1>
-  <p>Arrow keys walk the squirrel · R plays with whatever has a P · Space picks up, puts down, opens and switches · L puts back what she moved · B puts on or takes off shoes · N puts on a show with the kitten (jump, sing or ballet) · drag to rotate · scroll to zoom</p>
+  <p>Arrow keys walk the squirrel · R plays with whatever has a P · Space picks up, puts down, opens and switches · L puts back what she moved · B puts on or takes off shoes · N puts on a show with the kitten (jump, sing or ballet) · M turns the magic house on or off · drag to rotate · scroll to zoom</p>
   <button data-view="overview">Overview</button><button data-view="living">Living room</button><button data-view="bedroom">Bedroom</button><button data-view="bathroom">Bathroom</button><button data-view="kids">Kids' room</button><button data-view="yard">Backyard</button><button data-view="natalie">Natalie's room</button><button data-view="plan">Floor plan</button><button data-view="squirrel">Squirrel</button>
   <div id="feelings"><span>Feelings (1–5)</span><button data-feel="happy">😊 Happy</button><button data-feel="sad">😢 Sad</button><button data-feel="angry">😠 Angry</button><button data-feel="bored">😑 Bored</button><button data-feel="sleepy">😴 Sleepy</button><span id="energy">Energy <i><b id="energyFill"></b></i></span></div>
 </div>
@@ -68,22 +68,23 @@ fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
   <button id="restart">Restart</button>
   <button data-speed="1">Real time</button><button data-speed="20">20×</button><button data-speed="60">60×</button>
   <button id="sound">Sound on</button>
+  <button id="magic">✨ Magic house: on</button>
 </div>
 <div id="begin"><button>Begin the sunrise<small>with music · one minute before the sun comes up</small></button></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Bump ?v= whenever src/ changes: it stops a browser pairing this page with an older cached module.
-import { createPipeline } from './src/pipeline.js?v=29';
-import { buildScene, views, SUNRISE } from './src/scene.js?v=29';
-import { createMusic } from './src/audio.js?v=29';
-import { createSquirrel } from './src/squirrel.js?v=29';
-import { createWalker } from './src/walk.js?v=29';
-import { createFeelings } from './src/feelings.js?v=29';
-import { createInteraction } from './src/interact.js?v=29';
-import { createShoes } from './src/shoes.js?v=29';
-import { createKitten } from './src/kitten.js?v=29';
-import { createActivities } from './src/activities.js?v=29';
+import { createPipeline } from './src/pipeline.js?v=30';
+import { buildScene, views, SUNRISE } from './src/scene.js?v=30';
+import { createMusic } from './src/audio.js?v=30';
+import { createSquirrel } from './src/squirrel.js?v=30';
+import { createWalker } from './src/walk.js?v=30';
+import { createFeelings } from './src/feelings.js?v=30';
+import { createInteraction } from './src/interact.js?v=30';
+import { createShoes } from './src/shoes.js?v=30';
+import { createKitten } from './src/kitten.js?v=30';
+import { createActivities } from './src/activities.js?v=30';
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 100);
@@ -239,6 +240,17 @@ $('play').onclick = () => setPlaying(!playing);
 $('restart').onclick = () => { minutes = SUNRISE.start; music.restart(); applySun(); refreshLight(); refreshLight(); pipeline.invalidate(); };
 document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
 let soundOn = true;
+// M or the button: the magic house (castle stone, floating candles, spell books) and the wizard outfits, on or off
+let magicOn = true;
+function applyMagic(on) {
+  magicOn = on;
+  room.magic.set(on); squirrel.setWizard(on); kitten.setWizard(on);
+  $('magic').textContent = on ? '✨ Magic house: on' : '✨ Magic house: off';
+  walker.refresh(); pipeline.invalidate();
+}
+applyMagic(true);
+$('magic').onclick = () => applyMagic(!magicOn);
+addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) applyMagic(!magicOn); });
 $('sound').onclick = () => { soundOn = !soundOn; music.setMuted(!soundOn); $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; };
 
 let frame = 0;
