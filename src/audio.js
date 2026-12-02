@@ -138,7 +138,33 @@ export function createMusic() {
     }, 150);
   }
 
+  // A little sung tune for the squirrel (N): a soft, breathy voice with vibrato, wandering
+  // up and down a major pentatonic scale, a new tune each time.
+  function sing(seconds) {
+    if (!ctx || muted) return;
+    const scale = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    let t = ctx.currentTime + 0.05, i = 3;
+    const end = t + seconds;
+    while (t < end - 0.3) {
+      i = Math.max(0, Math.min(scale.length - 1, i + [-2, -1, -1, 1, 1, 2, 0][Math.random() * 7 | 0]));
+      const dur = Math.random() < 0.3 ? 0.62 : 0.31, f = scale[i];
+      const osc = ctx.createOscillator(), env = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = f;
+      lfo.frequency.value = 5.5; depth.gain.value = 14;                    // vibrato, in cents
+      lfo.connect(depth).connect(osc.detune);
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(0.07, t + 0.06);
+      env.gain.setValueAtTime(0.07, t + dur * 0.6);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.15);
+      osc.connect(env).connect(master);
+      const toWet = ctx.createGain(); toWet.gain.value = 0.5; env.connect(toWet).connect(wet);
+      osc.start(t); lfo.start(t); osc.stop(t + dur + 0.2); lfo.stop(t + dur + 0.2);
+      t += dur;
+    }
+  }
+
   return {
+    sing,
     start,
     setProgress(p) { progress = p; },                                        // 0 = before sunrise, 1 = full morning
     setGust(g) { if (ctx) windGain.gain.setTargetAtTime(0.012 + 0.03 * g, ctx.currentTime, 0.4); },
