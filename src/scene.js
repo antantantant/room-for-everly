@@ -475,14 +475,58 @@ export function buildScene(scene, renderer) {
   };
 
   // What is on TV: kitty hopping across a meadow under a sky that slowly changes
-  // colour, with hearts floating up. Redrawn fifteen times a second while it is on.
+  // colour, with hearts floating up. In the magic house it is a wizard cartoon instead:
+  // a kitten in a pointed hat flying a broomstick over a castle under the moon, with a
+  // trail of sparkles, an owl flapping by and shooting stars. Redrawn fifteen times a
+  // second while it is on.
   const tvShow = (() => {
     const c = document.createElement('canvas');
     c.width = 320; c.height = 180;
     const g = c.getContext('2d'), texture = new THREE.CanvasTexture(c);
     texture.colorSpace = THREE.SRGBColorSpace;
-    let time = 0, wait = 0;
+    let time = 0, wait = 0, magicOn = false;
+    const stars = Array.from({ length: 60 }, (_, i) => [((i * 97) % 320), ((i * 53) % 110), (i % 7) / 7]);
+    const drawMagic = () => {
+      const sky = g.createLinearGradient(0, 0, 0, 180);
+      sky.addColorStop(0, '#141a4a'); sky.addColorStop(0.7, '#3a2a6e'); sky.addColorStop(1, '#6a3a7a');
+      g.fillStyle = sky; g.fillRect(0, 0, 320, 180);
+      for (const [x, y, ph] of stars) { g.globalAlpha = 0.5 + 0.5 * Math.sin(time * 3 + ph * 6); g.fillStyle = '#fff8d8'; g.fillRect(x, y, 1.6, 1.6); }
+      g.globalAlpha = 1;
+      g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(262, 36, 18, 0, Math.PI * 2); g.fill();                 // the moon
+      g.fillStyle = 'rgba(255,243,184,0.15)'; g.beginPath(); g.arc(262, 36, 28, 0, Math.PI * 2); g.fill();
+      // a shooting star now and then
+      const sh = (time * 0.4) % 1;
+      if (sh < 0.25) { const k = sh / 0.25, x = 40 + k * 160, y = 14 + k * 40; g.strokeStyle = `rgba(255,255,230,${1 - k})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 26, y - 7); g.stroke(); }
+      // hills and a castle on them, its windows lit
+      g.fillStyle = '#20183c'; g.beginPath(); g.ellipse(80, 196, 170, 50, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(270, 200, 150, 44, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2b2350';
+      const tower = (x, w, h, roof) => { g.fillRect(x - w / 2, 160 - h, w, h); g.beginPath(); g.moveTo(x - w / 2 - 3, 160 - h); g.lineTo(x, 160 - h - roof); g.lineTo(x + w / 2 + 3, 160 - h); g.fill(); };
+      g.fillRect(160, 118, 90, 42);
+      tower(160, 18, 66, 22); tower(250, 16, 56, 20); tower(205, 22, 80, 28); tower(183, 10, 50, 16);
+      g.fillStyle = '#ffd36e';
+      for (const [x, y] of [[158, 110], [205, 100], [205, 118], [248, 120], [175, 135], [195, 140], [225, 136], [240, 142]]) g.fillRect(x - 2, y, 4, 6);
+      // the owl, flapping across
+      const ox = 320 - ((time * 30) % 380), oy = 50 + Math.sin(time * 2) * 6, flap = Math.sin(time * 12) * 6;
+      g.fillStyle = '#c8a070'; g.beginPath(); g.ellipse(ox, oy, 6, 7, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(ox - 4, oy); g.lineTo(ox - 15, oy - flap); g.lineTo(ox - 3, oy + 3); g.fill();
+      g.beginPath(); g.moveTo(ox + 4, oy); g.lineTo(ox + 15, oy - flap); g.lineTo(ox + 3, oy + 3); g.fill();
+      // the wizard kitten on her broomstick, with a trail of sparkles behind her
+      const x = -40 + (time * 50) % 400, y = 82 + Math.sin(time * 2.2) * 18, tilt = Math.cos(time * 2.2) * 0.15;
+      for (let i = 1; i < 14; i++) { const tx = x - 40 - i * 7, ty = 82 + Math.sin((time - i * 0.14) * 2.2) * 18 + 16; g.globalAlpha = 1 - i / 14; g.fillStyle = i % 2 ? '#ffe08a' : '#ffffff'; g.beginPath(); g.arc(tx, ty, 2.4 - i * 0.12, 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = 1;
+      g.save(); g.translate(x, y); g.rotate(tilt);
+      g.strokeStyle = '#8a5a32'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(-44, 16); g.lineTo(34, 12); g.stroke();       // the broom
+      g.fillStyle = '#d9b46a'; g.beginPath(); g.moveTo(-40, 16); g.lineTo(-62, 6); g.lineTo(-64, 26); g.closePath(); g.fill();
+      g.fillStyle = '#1f1b33'; g.beginPath(); g.moveTo(-14, 4); g.lineTo(-30, 20); g.lineTo(-6, 20); g.closePath(); g.fill();   // her cape, flying out
+      drawKitty(g, 0, 0, 22);
+      g.fillStyle = '#2b2459'; g.beginPath(); g.moveTo(-15, -12); g.lineTo(15, -12); g.lineTo(6, -40); g.lineTo(-2, -44); g.closePath(); g.fill();   // her hat
+      g.fillStyle = '#e8c45a'; g.fillRect(-15, -14, 30, 3);
+      g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 1.6 : 4; g.lineTo(2 + Math.cos(a) * r, -26 + Math.sin(a) * r); } g.fill();
+      g.restore();
+      texture.needsUpdate = true;
+    };
     const draw = () => {
+      if (magicOn) return drawMagic();
       const sky = g.createLinearGradient(0, 0, 0, 180);
       sky.addColorStop(0, `hsl(${(200 + time * 12) % 360}, 75%, 80%)`);
       sky.addColorStop(1, '#fde6ee');
@@ -501,6 +545,7 @@ export function buildScene(scene, renderer) {
     return {
       texture, on: false,
       tick(dt) { if (!this.on) return; time += dt; wait -= dt; if (wait <= 0) { wait = 1 / 15; draw(); } },
+      setMagic(on) { magicOn = on; draw(); },
     };
   })();
 
@@ -3363,6 +3408,7 @@ export function buildScene(scene, renderer) {
       for (const m of magicExtras.skins) { if (on) { m.map = m.emissiveMap = stoneWallTex; m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
       for (const m of magicExtras.roofs) { if (on) m.color.set(0x7a7f96); else back(m); }
       mg.visible = sparkles.visible = on;
+      tvShow.setMagic(on);
       for (const l of glow) l.intensity = 0;
     }
     Object.assign(magic, {
