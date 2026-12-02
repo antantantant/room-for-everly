@@ -276,6 +276,11 @@ export function createKitten() {
     head.rotation.y = 0; head.rotation.x = headX;
   };
   const SHOW = {
+    float(t) {                                             // lifted by the squirrel's spell: up she floats, turning, paws out
+      pose({ armL: -2.5, armR: -2.5, spread: 0.65, legL: 0.3, legR: -0.3 });
+      g.position.y = Math.sin(Math.PI * Math.min(1, t / 3.4)) * 0.7;
+      g.rotation.y = heading + t * 2;
+    },
     jump(t) {                                              // two star jumps and a spinning one, then ta-da
       let at = 0;
       for (let i = 0; i < 3; i++) {

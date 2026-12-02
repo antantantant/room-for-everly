@@ -399,6 +399,70 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
       emit('spark', v, { n: 18, spread: 0.25, v: [0, 0.6, 0], vr: 0.4, life: 1.2, size: 0.07 });
       yield* wait(1.4, () => { A.pitch = 0; A.aLx = A.aRx = -2.4; A.aLs = A.aRs = 0.5; });
     } },
+    // K: a magic spell, picked at random (with made-up magic words of our own)
+    spellSparkle: { title: '✨ Sparkle Sprinkle!', cost: 0.03, mood: 'happy', *run() {
+      yield* flourish(1.0);
+      emit('spark', wandTip(), { n: 40, spread: 0.35, v: [0, 0.6, 0], vr: 0.8, life: 1.6, size: 0.08 });
+      emit('heart', wandTip(), { n: 6, spread: 0.3, v: [0, 0.5, 0], vr: 0.4, life: 1.6, size: 0.07 });
+      room.magic?.flash();
+      yield* wait(1.0, () => { A.aRx = -2.8; A.aLx = -2.2; A.aLs = 0.6; });
+    } },
+    spellFloat: { title: '🌙 Floaty Float!', cost: 0.05, mood: 'happy', *run() {
+      yield* flourish(0.8);
+      const y0 = A.y, h0 = A.h;
+      yield* wait(3.2, (k, t, dt) => {
+        A.y = y0 + Math.sin(PI * k) * 0.65; A.h = h0 + ease(k) * PI * 2;
+        A.legL = -0.3 + Math.sin(t * 3) * 0.2; A.legR = -0.3 - Math.sin(t * 3) * 0.2; A.aLx = A.aRx = -2.4; A.aLs = A.aRs = 0.8;
+        emitEvery(dt, 8, 'spark', group.position.clone().setY(A.y + 0.05), { spread: 0.15, v: [0, -0.2, 0], life: 0.9, size: 0.05 });
+      });
+      A.y = y0; A.h = h0; A.legL = A.legR = 0;
+    } },
+    spellBubbles: { title: '🫧 Bubbleboo!', cost: 0.03, mood: 'happy', *run() {
+      inHand(prop('wand'));
+      yield* blend({ aRx: -1.8, aRs: 0.3 }, 0.3);
+      yield* wait(3.5, (k, t, dt) => {
+        A.aRx = -1.8 + Math.sin(t * 3) * 0.3; A.aRs = 0.3 + Math.cos(t * 3) * 0.4;
+        const [fx, fz] = forward(A.h);
+        emitEvery(dt, 9, 'bubble', wandTip(), { spread: 0.05, v: [fx * 0.5, 0.35, fz * 0.5], vr: 0.15, life: 2.2, size: 0.09 });
+      });
+    } },
+    spellRainbow: { title: '🌈 Rainbowza!', cost: 0.04, mood: 'happy', *run() {
+      inHand(prop('wand'));
+      const kinds = ['spark', 'heart', 'note'];
+      yield* wait(2.6, (k, t, dt) => {
+        const a = t * 5;
+        A.aRx = -1.9 + Math.sin(a) * 0.5; A.aRs = 0.3 + Math.cos(a) * 0.5;
+        const [fx, fz] = forward(A.h), side = [Math.cos(A.h), -Math.sin(A.h)], c = new THREE.Vector3(A.x + fx * 0.6, A.y + 1.0, A.z + fz * 0.6);
+        const p = c.clone().add(new THREE.Vector3(side[0] * Math.cos(a) * 0.35, Math.sin(a) * 0.35, side[1] * Math.cos(a) * 0.35));
+        emitEvery(dt, 14, kinds[(t * 6 | 0) % 3], p, { v: [0, 0.1, 0], vr: 0.05, life: 1.4, size: 0.07 });
+      });
+      emit('spark', wandTip(), { n: 24, spread: 0.3, v: [0, 0.6, 0], vr: 0.6, life: 1.4, size: 0.07 });
+      yield* wait(0.8, () => { A.aRx = -2.8; });
+    } },
+    spellBright: { title: '💡 Twinkle Bright!', cost: 0.03, mood: 'happy', *run() {
+      inHand(prop('wand'));
+      yield* blend({ aRx: -2.9, aRs: 0.15, headX: -0.3 }, 0.4);
+      room.magic?.flash();
+      yield* wait(2.2, (k, t, dt) => { emitEvery(dt, 20, 'spark', wandTip(), { spread: 0.08, v: [0, 0.2, 0], vr: 0.5, life: 0.8, size: 0.06 }); A.roll = Math.sin(t * 4) * 0.05; });
+      A.roll = 0;
+    } },
+    spellGrow: { title: '🍄 Big and Small!', cost: 0.04, mood: 'happy', *run() {
+      yield* flourish(0.8);
+      cleanups.push(() => { group.scale.setScalar(1); });
+      yield* wait(2.8, (k, t, dt) => {
+        const sc = k < 0.35 ? 1 + 0.6 * ease(k / 0.35) : k < 0.6 ? 1.6 : k < 0.85 ? 1.6 - 1.05 * ease((k - 0.6) / 0.25) : 0.55 + 0.45 * ease((k - 0.85) / 0.15);
+        group.scale.setScalar(sc);
+        emitEvery(dt, 6, 'spark', group.position.clone().setY(0.5 * sc), { spread: 0.3 * sc, v: [0, 0.3, 0], life: 0.8, size: 0.05 });
+      });
+      group.scale.setScalar(1);
+    } },
+    spellKitty: { title: '🐱 Kitty Lift!', cost: 0.04, mood: 'happy', ok: () => !!kitten, *run() {
+      const k0 = kitten.group.position;
+      yield* faceTo(k0.x, k0.z);
+      yield* flourish(0.8);
+      kitten.react('float', 3.4);
+      yield* wait(3.4, (k, t, dt) => { A.aRx = -2.3 + Math.sin(t * 3) * 0.15; emitEvery(dt, 10, 'spark', kitten.group.position.clone().add(new THREE.Vector3(0, 0.3, 0)), { spread: 0.25, v: [0, 0.3, 0], vr: 0.2, life: 1, size: 0.05 }); });
+    } },
     // H: the sorting, in the magic house. Her wizard hat thinks hard (it wobbles and
     // sparkles), then calls out one of the four houses; her scarf and the kitten's turn
     // that house's colours.
@@ -571,6 +635,13 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     limbsRest(); A.y = 0.01;
   }
   // walk up to the kitten, stopping `gap` metres from her, and face her
+  // the wand: in her right paw; its tip; and a swish with sparks trailing from it
+  const wandTip = () => { const [fx, fz] = forward(A.h); return new THREE.Vector3(A.x + fx * 0.32, A.y + 0.95, A.z + fz * 0.32); };
+  function* flourish(sec) {
+    inHand(prop('wand'));
+    yield* blend({ aRx: -2.4, aRs: 0.2 }, 0.25);
+    yield* wait(sec, (k, t, dt) => { A.aRx = -2.0 - Math.sin(t * 10) * 0.6; A.aRs = 0.2 + Math.cos(t * 10) * 0.35; emitEvery(dt, 16, 'spark', wandTip(), { v: [0, 0.15, 0], vr: 0.15, life: 0.7, size: 0.045 }); });
+  }
   function* toKitten(gap) {
     const k = kitten.group.position, dx = k.x - A.x, dz = k.z - A.z, d = Math.hypot(dx, dz);
     if (d > gap + 0.05) yield* walk(k.x - dx / d * gap, k.z - dz / d * gap);
@@ -929,6 +1000,11 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
 
   addEventListener('keydown', e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || job || interaction.carry) return;
+    if (e.code === 'KeyK') {                                  // a magic spell, never the same one twice running
+      const spells = ['spellSparkle', 'spellFloat', 'spellBubbles', 'spellRainbow', 'spellBright', 'spellGrow', 'spellKitty'].filter(id => id !== last && (!ACT[id].ok || ACT[id].ok()));
+      begin({ acts: [spells[Math.random() * spells.length | 0]] });
+      return;
+    }
     if (e.code === 'KeyH') { if (room.magic?.on) begin({ acts: ['sorting'] }); return; }   // the sorting
     if (e.code === 'KeyN') {                                  // a show: jump, sing or ballet, picked for her (never the same twice running)
       const shows = ['nJump', 'nSing', 'nBallet'].filter(id => id !== last);
