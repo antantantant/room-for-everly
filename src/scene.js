@@ -3323,6 +3323,41 @@ export function buildScene(scene, renderer) {
       add(new THREE.ConeGeometry(0.009, 0.025, 8), mat(0xe0a030), 0, -0.02, 0.07, hg).rotation.x = Math.PI / 2 + 0.6;
       return hg;
     })();
+    // a stone fireplace against the dining room's north wall, a painting of a moonlit castle over it
+    const fire = { x: 7.45, z: ZM - T / 2 };
+    {
+      const fz = fire.z, stoneM = mat(0xb4a690, stoneWallTex, { roughness: 0.95 }), soot = mat(0x16110e, null, { roughness: 1 });
+      box(1.5, 1.2, 0.1, stoneM, fire.x, 0.6, fz - 0.05);                         // the back
+      for (const sx of [-1, 1]) box(0.26, 1.1, 0.46, stoneM, fire.x + sx * 0.62, 0.55, fz - 0.23);   // the jambs
+      box(1.72, 0.12, 0.56, stoneM, fire.x, 1.16, fz - 0.27);                       // the mantel shelf
+      box(1.0, 0.22, 0.46, stoneM, fire.x, 1.0, fz - 0.23);                         // the lintel
+      box(1.6, 0.06, 0.66, stoneM, fire.x, 0.03, fz - 0.33);                        // the hearth
+      box(0.98, 0.9, 0.04, soot, fire.x, 0.45, fz - 0.11);                          // the sooty firebox
+      box(1.25, 1.4, 0.32, stoneM, fire.x, 1.92, fz - 0.16);                        // the chimney breast
+      for (const [dx, r, rot] of [[-0.14, 0.055, 0.3], [0.12, 0.05, -0.25], [0, 0.045, 0]]) { const l = cyl(r, r, 0.55, mat(0x4a2e1e, null, { roughness: 0.9 }), fire.x + dx, 0.12 + (dx ? 0 : 0.08), fz - 0.3, cur); l.rotation.set(0, rot, Math.PI / 2); }
+      for (const sx of [-0.55, 0.55]) { cyl(0.03, 0.035, 0.05, gold, fire.x + sx, 1.25, fz - 0.3); add(new THREE.CylinderGeometry(0.022, 0.024, 0.16, 12), mat(0xfff4dc), fire.x + sx, 1.36, fz - 0.3); }
+      const paint2 = tex(512, 384, (g, w, h) => {
+        const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#1b2156'); sky.addColorStop(1, '#5a3a72');
+        g.fillStyle = sky; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 90; i++) { g.fillStyle = '#fff8d8'; g.fillRect(rand() * w, rand() * h * 0.6, 1.5, 1.5); }
+        g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(400, 80, 40, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#241c40'; g.beginPath(); g.ellipse(160, 420, 330, 120, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#2f2654';
+        const tw = (x, ww, hh, rf) => { g.fillRect(x - ww / 2, 330 - hh, ww, hh); g.beginPath(); g.moveTo(x - ww / 2 - 5, 330 - hh); g.lineTo(x, 330 - hh - rf); g.lineTo(x + ww / 2 + 5, 330 - hh); g.fill(); };
+        g.fillRect(150, 250, 190, 80); tw(150, 34, 140, 50); tw(340, 30, 120, 44); tw(250, 44, 180, 60); tw(200, 20, 110, 34); tw(295, 22, 100, 30);
+        g.fillStyle = '#ffd36e'; for (const [x, y] of [[148, 220], [250, 190], [250, 230], [338, 240], [200, 270], [290, 280], [230, 300], [320, 300]]) g.fillRect(x - 4, y, 8, 12);
+        g.fillStyle = '#efe2b0'; g.font = 'italic 22px Georgia, serif'; g.textAlign = 'center';
+      });
+      picture(paint2, 0.9, 0.66, 0.06, gold, group(fire.x, 1.95, fz - 0.33, Math.PI));
+    }
+    // a wheel of candles hanging over the dining table
+    const chand = { x: 7.4, y: 2.25, z: 2.8 };
+    {
+      const iron3 = mat(0x2a2622, null, { roughness: 0.5, metalness: 0.6 });
+      add(new THREE.TorusGeometry(0.42, 0.018, 8, 48), iron3, chand.x, chand.y, chand.z).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3, ch = cyl(0.005, 0.005, H - chand.y, iron3, chand.x + Math.cos(a) * 0.2, (H + chand.y) / 2, chand.z + Math.sin(a) * 0.2); ch.rotation.set(Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42); }
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; cyl(0.025, 0.02, 0.02, iron3, chand.x + Math.cos(a) * 0.42, chand.y + 0.02, chand.z + Math.sin(a) * 0.42); add(new THREE.CylinderGeometry(0.018, 0.02, 0.14, 12), mat(0xfff4dc), chand.x + Math.cos(a) * 0.42, chand.y + 0.1, chand.z + Math.sin(a) * 0.42); }
+    }
     // the hanging head must stay movable, so the owl's head comes out of the bake
     mg.attach(owlHead);
     const owlYaw = owlHead.rotation.y;
@@ -3344,6 +3379,18 @@ export function buildScene(scene, renderer) {
     const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v4 = new THREE.Vector3(), sc4 = new THREE.Vector3();
     // their warm light: one flickering light in each main room
     const glow = [[1.9, 2.2, 2.0], [7.2, 2.2, 3.0], [2.4, 2.2, 7.8], [7.2, 2.2, 11.8], [12.0, 2.2, -11.5], [11.4, 2.2, -15.8]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffa860, 0, 6, 2); l.position.set(x, y, z); root.add(l); return l; });
+    // the fire: flames that sway and flicker (soft additive sprites), embers and a warm light
+    const flameTex = tex(128, 256, (g, w, h) => {
+      const gr = g.createRadialGradient(w / 2, h * 0.72, 4, w / 2, h * 0.6, h * 0.55);
+      gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(0.25, 'rgba(255,200,80,0.95)'); gr.addColorStop(0.6, 'rgba(255,110,30,0.6)'); gr.addColorStop(1, 'rgba(255,60,10,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, 0); g.bezierCurveTo(w * 0.95, h * 0.45, w * 0.95, h, w / 2, h); g.bezierCurveTo(w * 0.05, h, w * 0.05, h * 0.45, w / 2, 0); g.fill();
+    });
+    const flameMat = new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const flames = [[-0.24, 0.7], [-0.12, 0.9], [0, 1.15], [0.12, 0.95], [0.24, 0.75], [-0.05, 0.6], [0.07, 0.65]].map(([dx, hk], i) => { const f = add(new THREE.PlaneGeometry(0.26, 0.42), flameMat, fire.x + dx, 0.38, fire.z - 0.3 + (i % 3) * 0.025, mg); f.castShadow = false; f.renderOrder = 2; f.userData.dx = dx; f.userData.hk = hk; return f; });
+    const embers = add(new THREE.BoxGeometry(0.5, 0.04, 0.22), new THREE.MeshBasicMaterial({ color: 0xff7a30 }), fire.x, 0.08, fire.z - 0.3, mg);
+    const fireLight = new THREE.PointLight(0xff8a3a, 0, 5.5, 2); fireLight.position.set(fire.x, 0.55, fire.z - 0.6); root.add(fireLight);
+    const chandFlames = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4; const f = add(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc46a }), chand.x + Math.cos(a) * 0.42, chand.y + 0.19, chand.z + Math.sin(a) * 0.42, mg); f.castShadow = false; return f; });
+    hideFromAO.push(...flames, embers, ...chandFlames);
     // the cauldron's brew: a glowing green surface and bubbles rising from it
     const brew = add(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({ color: 0x3fd060, emissive: 0x2fbf50, emissiveIntensity: 1.2, roughness: 0.2 }), cauldron.x, 0.47, cauldron.z, mg);
     brew.rotation.x = -Math.PI / 2; brew.castShadow = false;
@@ -3390,9 +3437,46 @@ export function buildScene(scene, renderer) {
       sparkles.material.opacity = 0.55 + 0.25 * Math.sin(t * 2);
       owlHead.rotation.y = owlYaw + (hoot > 0 ? Math.sin(hoot * 6) * 1.2 : Math.sin(t * 0.4) * 0.6);
       owlHead.position.y = 1.42 + (hoot > 0 ? Math.abs(Math.sin(hoot * 10)) * 0.02 : 0);
+      flames.forEach((f, i) => { const k = f.userData.hk * (1 + 0.25 * Math.sin(t * (9 + i) + i * 2) + 0.12 * Math.sin(t * 21 + i)); f.scale.set(1 + 0.12 * Math.sin(t * 6 + i), k, 1); f.position.y = 0.12 + 0.21 * k; f.position.x = fire.x + f.userData.dx + Math.sin(t * 3.3 + i) * 0.025; });
+      flameMat.opacity = 0.85 + 0.15 * Math.sin(t * 17);
+      fireLight.intensity = (1.6 + 0.35 * Math.sin(t * 11) + 0.2 * Math.sin(t * 27)) * (1 + flare);
+      chandFlames.forEach((f, i) => { const k = 1 + 0.25 * Math.sin(t * 12 + i * 3); f.scale.set(0.8 * k, 1.6 * k, 0.8 * k); });
     };
+    // Everything pastel in both houses takes a deep jewel colour while the magic is on:
+    // pinks become crimson, yellows gold, greens forest green, blues navy, lilacs plum;
+    // white-painted furniture becomes dark walnut and white cloth old parchment; patterned
+    // things (rugs, quilts, cushions, wood grain) are dyed a deep rose.
+    const recolor = new Map();
+    {
+      const skip = new Set([wallMat, inner, floor.material, ceilMat, cut, houseSkinMat, ...yardMats, ...roofMats, ...Object.values(magicExtras).flat()]);
+      const hsl = {}, deep = (c, hasMap, rough) => {
+        c.getHSL(hsl, THREE.SRGBColorSpace);
+        const out = new THREE.Color();
+        if (hasMap) return out.copy(c).multiply(new THREE.Color().setRGB(0.72, 0.5, 0.48, THREE.SRGBColorSpace));
+        if (hsl.s < 0.12) {
+          if (hsl.l < 0.78) return null;
+          return out.setHex(rough <= 0.6 ? 0x5b3a24 : 0xd9c9a8);
+        }
+        if (hsl.l < 0.55) return null;
+        const h = hsl.h;
+        const [th, ts, tl] = h < 0.05 || h > 0.85 ? [0.98, 0.62, 0.3] : h < 0.18 ? [0.11, 0.65, 0.42] : h < 0.48 ? [0.38, 0.45, 0.23] : h < 0.7 ? [0.62, 0.5, 0.26] : [0.8, 0.4, 0.27];
+        return out.setHSL(th, ts, tl, THREE.SRGBColorSpace);
+      };
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        for (let q = o; q; q = q.parent) if (q === mg || q === outside) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (!m || recolor.has(m) || skip.has(m) || !m.color || !m.isMeshStandardMaterial || m.vertexColors || m.transparent || (m.metalness || 0) > 0.5 || (m.roughness ?? 1) < 0.2 || (m.transmission || 0) > 0) continue;
+          if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0) continue;
+          const d = deep(m.color, !!m.map, m.roughness ?? 1);
+          if (d) recolor.set(m, [m.color.clone(), d]);
+        }
+      });
+    }
     function setMagic(on) {
       magic.on = on;
+      for (const [m, [plain, rich]] of recolor) m.color.copy(on ? rich : plain);
+      if (!on) fireLight.intensity = 0;
       wallMat.map = on ? stoneWallTex : keep.wallMap; wallMat.bumpMap = on ? stoneWallTex : keep.wallBump; wallMat.bumpScale = on ? 1.4 : 0.5; wallMat.needsUpdate = true;
       inner.map = on ? stoneWallTex : keep.innerMap; inner.needsUpdate = true;
       floor.material.color.set(on ? 0x8a6446 : 0xffffff);
