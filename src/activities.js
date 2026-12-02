@@ -365,7 +365,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     kittenHug: { title: 'Hug the kitten', cost: 0.01, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.36); kitten.react('hug', 3.2); yield* blend({ aLx: -1.4, aRx: -1.4, aLs: -0.3, aRs: -0.3 }, 0.3); yield* wait(2.8, (k, t, dt) => { A.roll = Math.sin(t * 3) * 0.06; emitEvery(dt, 2, 'heart', group.position.clone().add(new THREE.Vector3(0, 0.95, 0)), { n: 1, spread: 0.15, v: [0, 0.35, 0], life: 1.3, size: 0.07 }); }); A.roll = 0; } },
     kittenDance: { title: 'Dance with the kitten!', cost: 0.12, mood: 'happy', ok: () => !!kitten, *run() { yield* toKitten(0.7); kitten.react('dance', 5); yield* dance(5); } },
     bedBounce: { title: 'Bounce on the bed!', cost: 0.16, mood: 'happy', *run() { yield* onTop(1.25, 0.62, 7.7); yield* bounce(4, 0.62); yield* offTop(); } },
-    bedHug: { title: 'Hug Melody', cost: 0.02, mood: 'happy', ok: () => plushNear(W(0.75, 0.6, 7.7), 0.8), *run() { const p = plushNear(W(0.75, 0.6, 7.7), 0.8); yield* sit(wp(1.0, 0.62, 8.42, 0)); yield* hug(p, 3.5, true); yield* unsit(); } },
+    bedHug: { title: 'Hug the kitty plush', cost: 0.02, mood: 'happy', ok: () => plushNear(W(0.75, 0.6, 7.7), 0.8), *run() { const p = plushNear(W(0.75, 0.6, 7.7), 0.8); yield* sit(wp(1.0, 0.62, 8.42, 0)); yield* hug(p, 3.5, true); yield* unsit(); } },
     // sofa and loveseat
     sofaSit: { title: 'Sit on the sofa', cost: 0.01, *run() { yield* sit(wp(2.7 + (Math.random() - 0.5) * 0.8, 0.44, 0.6, 0)); yield* wait(4, t => { swingLegs(t * 0.6); A.headZ = Math.sin(t) * 0.08; }); yield* unsit(); } },
     sofaNap: { title: 'A nap on the sofa', cost: -0.6, mood: 'sleepy', *run() { yield* lie(wp(3.15, 0.46, 0.62, PI / 2)); yield* sleep(5); yield* getUp(); } },
@@ -385,7 +385,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     rugRoll: { title: 'Roll around!', cost: 0.12, mood: 'happy', *run() { yield* floorLie(false); yield* wait(4, t => { A.roll = Math.sin(t * 4) * 0.5; A.legL = -0.6 + Math.sin(t * 8) * 0.4; A.legR = -0.6 - Math.sin(t * 8) * 0.4; }); yield* getUp(); } },
     rugTummy: { title: 'Lie on her tummy', cost: 0.01, *run() { yield* floorLie(true); yield* wait(4, t => { A.legL = 0.6 + Math.sin(t * 4) * 0.4; A.legR = 0.6 - Math.sin(t * 4) * 0.4; A.headX = -0.4; }); yield* getUp(); } },
     rugCeiling: { title: 'Look at the ceiling', cost: -0.1, *run() { yield* floorLie(false); yield* wait(5, t => { A.aLx = A.aRx = -2.8; A.aLs = A.aRs = 0.9 + Math.sin(t) * 0.1; }); yield* getUp(); } },
-    rugHop: { title: 'Bunny hops!', cost: 0.14, mood: 'happy', *run() { const h0 = A.h, x0 = A.x, z0 = A.z; for (let i = 0; i < 6; i++) { const a = h0 + i * PI / 3, x = x0 + Math.sin(a) * 0.25, z = z0 + Math.cos(a) * 0.25; yield* turn(a + PI / 2, 0.1); yield* hop(x, 0.01, z); } yield* hop(x0, 0.01, z0); } },
+    rugHop: { title: 'Hop, hop, hop!', cost: 0.14, mood: 'happy', *run() { const h0 = A.h, x0 = A.x, z0 = A.z; for (let i = 0; i < 6; i++) { const a = h0 + i * PI / 3, x = x0 + Math.sin(a) * 0.25, z = z0 + Math.cos(a) * 0.25; yield* turn(a + PI / 2, 0.1); yield* hop(x, 0.01, z); } yield* hop(x0, 0.01, z0); } },
     rugStretch: { title: 'A big stretch', cost: -0.05, *run() { yield* wait(4, (k, t) => { const s = Math.sin(k * PI); A.aLx = A.aRx = -2.9 * s; A.aLs = A.aRs = SPREAD + 0.3 * s; A.y = 0.01 + 0.03 * s; A.roll = Math.sin(t * 2) * 0.2 * s; }); limbsRest(); } },
     // kids' window
     windowLook: { title: 'Look out at the castle', cost: 0.01, *run() { yield* walkPlan(5.32, 12.6, -PI / 2); yield* wait(4, () => { A.headX = -0.2; A.aLx = A.aRx = -1.2; }); } },
@@ -473,9 +473,9 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     peek: { title: 'Peek round the door', cost: 0.01, *run(spot) { yield* faceSpot(spot); yield* wait(2.5, k => { const s = Math.sin(k * PI); A.roll = -0.25 * s; A.headZ = -0.4 * s; }); } },
     water: { title: 'Water the plant', cost: 0.02, mood: 'happy', *run(spot) { yield* faceSpot(spot); inHand(prop('can')); const at = boxTop(spot); yield* wait(4, (k, t, dt) => { A.aRx = -1.5; A.aRs = 0; emitEvery(dt, 20, 'drop', at, { spread: 0.08, v: [0, -0.3, 0], grav: 2, life: 0.6, size: 0.025 }); }); } },
     sneeze: { title: 'Sniff the leaves... achoo!', cost: 0.01, *run(spot) { yield* faceSpot(spot); yield* wait(1.6, k => { A.pitch = 0.2 * k; A.headX = 0.3 * k; }); emit('puff', mouth(), { n: 8, spread: 0.06, v: [0, 0.1, 0], vr: 0.3, life: 0.8, size: 0.06, grow: 2 }); yield* wait(0.8, k => { A.pitch = 0.2 - 0.35 * Math.sin(k * PI); A.headX = -0.4 * Math.sin(k * PI); }); A.pitch = 0; } },
-    plushHug: { title: 'Hug Melody', cost: 0.01, mood: 'happy', *run(spot) { yield* faceSpot(spot); yield* hug(spot.it, 3.5); } },
-    plushDance: { title: 'Dance with Melody!', cost: 0.14, mood: 'happy', *run(spot) { yield* faceSpot(spot); borrow(spot.it.obj, group, new THREE.Vector3(0, 0.32, 0.2)); yield* dance(4); } },
-    plushTuck: { title: 'Tuck Melody in for a nap', cost: 0.01, *run(spot) { yield* faceSpot(spot); yield* tuckIn(spot.it); } },
+    plushHug: { title: 'Hug the kitty plush', cost: 0.01, mood: 'happy', *run(spot) { yield* faceSpot(spot); yield* hug(spot.it, 3.5); } },
+    plushDance: { title: 'Dance with the kitty plush!', cost: 0.14, mood: 'happy', *run(spot) { yield* faceSpot(spot); borrow(spot.it.obj, group, new THREE.Vector3(0, 0.32, 0.2)); yield* dance(4); } },
+    plushTuck: { title: 'Tuck the kitty plush in for a nap', cost: 0.01, *run(spot) { yield* faceSpot(spot); yield* tuckIn(spot.it); } },
     bagLook: { title: 'Look in the backpack', cost: 0.01, *run(spot) { yield* faceSpot(spot); borrow(spot.it.obj, group, new THREE.Vector3(0, 0.33, 0.24)); yield* wait(3.5, t => { A.headX = 0.45; A.aLx = A.aRx = -1.3 + Math.sin(t * 9) * 0.1; A.aLs = A.aRs = -0.1; }); const s = inHand(prop('strawberry')); yield* wait(1.5, munch); s.removeFromParent(); } },
     bagMarch: { title: 'Put the backpack on and march!', cost: 0.12, mood: 'happy', *run(spot) { yield* faceSpot(spot); borrow(spot.it.obj, group, new THREE.Vector3(0, 0.36, -0.17), new THREE.Euler(0, PI, 0)); const h0 = A.h, x0 = A.x, z0 = A.z; yield* wait(5, (k, t) => { const a = h0 + k * PI * 2; A.h = a + PI / 2; A.x = x0 + (Math.sin(a) - Math.sin(h0)) * 0.3; A.z = z0 + (Math.cos(a) - Math.cos(h0)) * 0.3; const s = Math.sin(t * 9); A.legL = s * 0.6; A.legR = -s * 0.6; A.aLx = -s * 0.8; A.aRx = s * 0.8; A.y = 0.01 + Math.abs(s) * 0.03; }); limbsRest(); A.x = x0; A.z = z0; A.h = h0; } },
   };
@@ -786,7 +786,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
     const b = new THREE.Box3().setFromObject(it.obj), size = b.getSize(new THREE.Vector3());
     spots.push({ it, acts: ['tryOn', 'hide'], depth: Math.min(size.x, size.z) });
   }
-  for (const it of named('Melody plush')) spots.push({ it, acts: ['plushHug', 'plushDance', 'plushTuck'] });
+  for (const it of named('kitty plush')) spots.push({ it, acts: ['plushHug', 'plushDance', 'plushTuck'] });
   for (const it of named('plant')) spots.push({ it, acts: ['water', 'sneeze'] });
   for (const it of named('door')) spots.push({ it, acts: ['knock', 'peek'] });
   for (const name of ['cupcakes']) for (const it of named(name)) spots.push({ it, acts: ['cupcake'] });
@@ -798,7 +798,7 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
   const wearSpot = it => { if (!wearSpots.has(it)) wearSpots.set(it, { it, acts: ['wear'] }); return wearSpots.get(it); };
   const boundsOf = spot => spot.box || new THREE.Box3().setFromObject(spot.it.obj);
   // a plush near a place (world), not being carried
-  const plushNear = (at, r) => named('Melody plush').find(p => !isCarried(p.obj) && p.obj.getWorldPosition(new THREE.Vector3()).distanceTo(at) < r);
+  const plushNear = (at, r) => named('kitty plush').find(p => !isCarried(p.obj) && p.obj.getWorldPosition(new THREE.Vector3()).distanceTo(at) < r);
 
   // the nearest spot she could use: within reach, not behind her; rugs only when nothing else is near
   function nearest() {

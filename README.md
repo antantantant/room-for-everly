@@ -1,6 +1,6 @@
 # Room for Everly
 
-A 3D model of Everly's house, built from her hand-drawn top-view sketch, in pastel pink with a My Melody theme.
+A 3D model of Everly's house, built from her hand-drawn top-view sketch, in pastel pink (now with a kitten theme: no rabbits anywhere).
 
 **Live:** https://antantantant.github.io/room-for-everly/
 
@@ -10,10 +10,10 @@ It is a one-storey house standing in its own garden on top of a hill: the window
 
 East is the left of the sketch, so every window faces the sunrise:
 
-- **Living room, kitchen and dining** (top of the sketch, the south side): two pink sofas (22, 25), a coffee table (26), the TV (24) on its stand (23) with toys underneath, the kitchen (21) with its cooktop and hood, and a dining table (20) with four bunny-eared chairs (16–19) and a vase of red roses.
+- **Living room, kitchen and dining** (top of the sketch, the south side): two pink sofas (22, 25), a coffee table (26), the TV (24) on its stand (23) with toys underneath, the kitchen (21) with its cooktop and hood, and a dining table (20) with four round-backed chairs (16–19) and a vase of red roses.
 - **Main bedroom**: the bed (1) under the east window, a wardrobe (2), a bedside table and lamp (3), a floor lamp (4), and a desk with a laptop (6). A short hallway leads to the living room, and door 5 opens into a little hall to the kids' room.
 - **The big bathroom**: a vanity with the sink (14), floss and toothbrushes; a toilet room (15) with a small basin and a paper holder; a glass shower; and two walk-in closets (12, 13), each with a mirror.
-- **Kids' room**: a bunk bed (9), a table (10) and two wardrobes (7, 8), with a My Melody plush on each bunk.
+- **Kids' room**: a bunk bed (9), a table (10) and two wardrobes (7, 8), with a kitty plush on each bunk.
 - **Backyard**: through the back door beside the fridge (it starts shut; Space opens it): a big lawn (the whole width of the house and over 7 m deep) behind a white picket fence, stepping stones, a swing, a little apple tree, a flower bed (the big flowers along its front can be picked with Space and carried anywhere; L puts one back), a ball and a watering can. On a doormat just outside the back door are pink sneakers and yellow rain boots: stand by a pair and press B to put them on, and B again to take them off. Beside the flower bed a white garden gate (Space opens it) leads into a meadow just as big: daisies in the grass, round berry bushes, a little pond with lily pads, and a picnic blanket with a basket. The Backyard button shows it.
 - **Natalie's house**: on the west side of the meadow, right by the pond, a door with "Natalie" over it (Space opens it) leads into Natalie's whole home from [Room for Natalie](https://antantantant.github.io/room-for-natalie/): the living room with the TV on its console, the L-shaped sofa and its cushions on the flower rug, the mushroom lamp, the kitchen with mint cupboards and the pink fridge, the dining table for four, the closet and the front door with its "Hi" mat; her bedroom with the loft bed, her yellow plush chick, the desk underneath, the dresser and the "sweet dreams" print; and the bathroom with the oval tub, the pedestal basin, the toilet and the glass shower. Its lamps are lit, and the sunrise comes in at its east windows. With R she can climb up to nap or sit in the loft bed, draw at the desk, or dance and roll on the flower rug. The Natalie's room button shows the inside.
 
@@ -21,7 +21,7 @@ The parts of the sketch marked "not in" are left open, like courtyards.
 
 ## The magic house
 
-Everly's home is now a little wizard castle (M or the "Magic house" button turns it off and on): castle-stone walls, dark old floorboards, ceilings like a starry night sky, candles floating and flickering in every room, coloured pennants with golden suns, moons, stars and comets, a tall case of spell books with a crystal ball, potions glowing on the kitchen counter, a wand on the dining table, an open spell book floating over the coffee table with gold motes circling it, a bubbling green cauldron, a broomstick in the hallway and an owl on its perch in the bedroom. The squirrel and the kitten wear pointed wizard hats with golden stars, long dark capes and striped scarves. With R she can brew a potion at the cauldron, cast a spell at the floating book (every candle flares), fly on the broomstick, or say hello to the owl. It is a magical theme of our own, not any particular story's.
+Everly's home is now a little wizard castle (M or the "Magic house" button turns it off and on): castle-stone walls, dark old floorboards, ceilings like a starry night sky, candles floating and flickering in every room, coloured pennants with golden suns, moons, stars and comets, a tall case of spell books with a crystal ball, potions glowing on the kitchen counter, a wand on the dining table, an open spell book floating over the coffee table with gold motes circling it, a bubbling green cauldron, a broomstick in the hallway and an owl on its perch in the bedroom. The squirrel and the kitten wear pointed wizard hats with golden stars, long dark capes and striped scarves. With R she can brew a potion at the cauldron, cast a spell at the floating book (every candle flares), fly on the broomstick, or say hello to the owl. Natalie's house gets the same treatment: stone walls, dark floors, a starry ceiling, floating candles, two pennants, a slate roof and stone outside. There are no rabbits anywhere: the rugs, bedding, cushions, prints, the TV cartoon and the plush toys all show a little kitten instead, and the chairs and the bathroom mirror have plain rounded tops. It is a magical theme of our own, not any particular story's.
 
 ## N: a little show
 
@@ -47,7 +47,7 @@ A squirrel in a pink dress, from Everly's front and back drawings, made in the s
   - opens and shuts the doors, windows (the curtains blow when one is open), wardrobes and the pink fridge (with food inside to take out), and switches the lamps and the TV on and off.
 - **R** plays with whatever has a pink **P** bubble over it. Each press picks one of its activities at random, for example:
   - bunk bed: sleep or sit on the lower bunk, or climb the ladder and sleep or jump on the top bunk
-  - big bed: sleep, sit on the edge, bounce, hug Melody · sofas: sit, nap, bounce, look out at the castle
+  - big bed: sleep, sit on the edge, bounce, hug kitty · sofas: sit, nap, bounce, look out at the castle
   - kitchen: stir the saucepan, boil the kettle, wash hands or a plate, grab a snack or milk from the fridge, eat a cupcake
   - bathroom: brush teeth, wash face, floss, funny faces in the mirrors, use the toilet, wash hands at the little basin, take a shower
   - backyard: swing (or swing really high), bounce, kick or throw the big ball (it bounces and stays where it lands), smell or water the flowers, shake or hug the apple tree, watch the clouds, cartwheels, roll in the grass, bunny hops

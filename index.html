@@ -35,7 +35,7 @@
 <script>
 // GitHub Pages lets browsers keep this page for ten minutes. If a newer version has
 // been published since, fetch it fresh (which also refreshes the browser's copy) and reload once.
-const BUILD = '30';
+const BUILD = '31';
 fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
   const live = (t.match(/const BUILD = '([^']+)'/) || [])[1];
   if (!live || live === BUILD) return;
@@ -75,16 +75,16 @@ fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Bump ?v= whenever src/ changes: it stops a browser pairing this page with an older cached module.
-import { createPipeline } from './src/pipeline.js?v=30';
-import { buildScene, views, SUNRISE } from './src/scene.js?v=30';
-import { createMusic } from './src/audio.js?v=30';
-import { createSquirrel } from './src/squirrel.js?v=30';
-import { createWalker } from './src/walk.js?v=30';
-import { createFeelings } from './src/feelings.js?v=30';
-import { createInteraction } from './src/interact.js?v=30';
-import { createShoes } from './src/shoes.js?v=30';
-import { createKitten } from './src/kitten.js?v=30';
-import { createActivities } from './src/activities.js?v=30';
+import { createPipeline } from './src/pipeline.js?v=31';
+import { buildScene, views, SUNRISE } from './src/scene.js?v=31';
+import { createMusic } from './src/audio.js?v=31';
+import { createSquirrel } from './src/squirrel.js?v=31';
+import { createWalker } from './src/walk.js?v=31';
+import { createFeelings } from './src/feelings.js?v=31';
+import { createInteraction } from './src/interact.js?v=31';
+import { createShoes } from './src/shoes.js?v=31';
+import { createKitten } from './src/kitten.js?v=31';
+import { createActivities } from './src/activities.js?v=31';
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 100);

@@ -75,6 +75,7 @@ export function buildScene(scene, renderer) {
   };
 
   let cur = root;                           // where add() and group() put things unless told (Natalie's room borrows this)
+  const magicExtras = { walls: [], inners: [], floors: [], ceils: [], skins: [], roofs: [] };   // Natalie's house's materials, for the magic theme
   function add(geo, material, x, y, z, parent = cur) {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x, y, z);
@@ -352,9 +353,13 @@ export function buildScene(scene, renderer) {
     g.font = 'bold 190px "Arial Rounded MT Bold", Arial, sans-serif'; g.fillText('Hi', w / 2, h / 2 + 8);
   });
 
-  // A bunny cushion face.
+  // A kitten cushion face (pointed ears, whiskers).
   const bunnyFaceTex = tex(256, 256, (g, s) => {
     g.fillStyle = '#fff8f0'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#f7b2c4';
+    for (const k of [-1, 1]) { g.beginPath(); g.moveTo(128 + k * 40, 40); g.lineTo(128 + k * 86, 8); g.lineTo(128 + k * 82, 70); g.closePath(); g.fill(); }
+    g.strokeStyle = '#8a6a5a'; g.lineWidth = 3;
+    for (const k of [-1, 1]) for (const d of [-6, 6]) { g.beginPath(); g.moveTo(128 + k * 40, 156 + d); g.lineTo(128 + k * 100, 150 + d * 2); g.stroke(); }
     g.fillStyle = '#3a2a2e';
     for (const x of [96, 160]) { g.beginPath(); g.arc(x, 130, 10, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = '#f5a3b8'; g.beginPath(); g.ellipse(128, 150, 9, 6, 0, 0, Math.PI * 2); g.fill();
@@ -363,7 +368,7 @@ export function buildScene(scene, renderer) {
     g.beginPath(); g.arc(120, 160, 8, 0, Math.PI); g.stroke(); g.beginPath(); g.arc(136, 160, 8, 0, Math.PI); g.stroke();
   });
 
-  // The bedroom print: a rainbow and a cloud over a sleeping bunny and the moon.
+  // The bedroom print: a rainbow and a cloud over a sleeping kitten and the moon.
   const printTex = tex(512, 666, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#d9e8fb'); bg.addColorStop(1, '#fbe3ec');
@@ -375,10 +380,9 @@ export function buildScene(scene, renderer) {
     for (const [x, y, r] of [[150, 410, 52], [210, 380, 64], [280, 400, 56], [340, 420, 44], [230, 430, 60]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(400, 110, 46, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#d9e8fb'; g.beginPath(); g.arc(420, 96, 42, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff8f0';                                  // bunny curled up on the cloud
+    g.fillStyle = '#fff8f0';                                  // a kitten curled up asleep on the cloud
     g.beginPath(); g.ellipse(250, 330, 56, 34, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(210, 300, 12, 34, -0.5, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(232, 294, 12, 34, -0.2, 0, Math.PI * 2); g.fill();
+    for (const [x0, x1, x2] of [[204, 212, 224], [228, 238, 248]]) { g.beginPath(); g.moveTo(x0, 312); g.lineTo(x1, 286); g.lineTo(x2, 310); g.closePath(); g.fill(); }
     g.strokeStyle = '#3a2a2e'; g.lineWidth = 3; g.beginPath(); g.arc(226, 328, 6, 0, Math.PI); g.stroke();
     g.fillStyle = '#8a7a9a'; g.font = 'italic 34px Georgia, serif'; g.textAlign = 'center'; g.fillText('sweet dreams', w / 2, 590);
   });
@@ -431,29 +435,33 @@ export function buildScene(scene, renderer) {
     }
   }, rx, ry);
 
-  // My Melody, drawn flat: a pink hood with long ears, a white face, black eyes,
-  // a little yellow nose and a white flower with a yellow centre by her ear.
-  function drawMelody(g, cx, cy, s) {
+  // A kitten, drawn flat: a round cream face, pointed ears with pink insides, big black
+  // eyes, a pink nose, whiskers, pink cheeks and a pink bow by one ear. Used on the rugs,
+  // the bedding, the cushions, the prints and the cartoon on the TV.
+  function drawKitty(g, cx, cy, s) {
     g.save(); g.translate(cx, cy);
-    g.lineWidth = s * 0.03; g.strokeStyle = '#d9799b';
-    const ell = (x, y, rx, ry, rot, fill, stroke = true) => {
-      g.beginPath(); g.ellipse(x * s, y * s, rx * s, ry * s, rot, 0, Math.PI * 2);
-      g.fillStyle = fill; g.fill(); if (stroke) g.stroke();
-    };
-    ell(-0.3, -0.78, 0.17, 0.42, -0.22, '#f7a8c4');
-    ell(0.3, -0.78, 0.17, 0.42, 0.22, '#f7a8c4');
-    ell(-0.3, -0.74, 0.08, 0.28, -0.22, '#fbc9da', false);
-    ell(0.3, -0.74, 0.08, 0.28, 0.22, '#fbc9da', false);
-    ell(0, 0, 0.62, 0.52, 0, '#f7a8c4');
-    ell(0, 0.08, 0.48, 0.37, 0, '#ffffff');
-    ell(-0.19, 0.06, 0.04, 0.06, 0, '#2a1d20', false);
-    ell(0.19, 0.06, 0.04, 0.06, 0, '#2a1d20', false);
-    ell(0, 0.17, 0.055, 0.04, 0, '#f6cf3a', false);
-    for (let i = 0; i < 5; i++) {
-      const a = i / 5 * Math.PI * 2 - Math.PI / 2;
-      ell(0.38 + Math.cos(a) * 0.09, -0.36 + Math.sin(a) * 0.09, 0.075, 0.075, 0, '#ffffff');
+    g.lineWidth = s * 0.03; g.strokeStyle = '#c99a7a'; g.lineJoin = 'round';
+    const poly = (pts, fill, stroke = true) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s)); g.closePath(); g.fillStyle = fill; g.fill(); if (stroke) g.stroke(); };
+    const ell = (x, y, rx, ry, rot, fill, stroke = true) => { g.beginPath(); g.ellipse(x * s, y * s, rx * s, ry * s, rot, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); if (stroke) g.stroke(); };
+    for (const k of [-1, 1]) {
+      poly([[k * 0.58, -0.12], [k * 0.5, -0.82], [k * 0.1, -0.46]], '#fff3e8');
+      poly([[k * 0.48, -0.22], [k * 0.45, -0.66], [k * 0.2, -0.44]], '#f7b2c4', false);
     }
-    ell(0.38, -0.36, 0.05, 0.05, 0, '#f6cf3a', false);
+    ell(0, 0, 0.64, 0.52, 0, '#fff3e8');
+    for (const k of [-1, 1]) {
+      ell(k * 0.22, 0.04, 0.06, 0.085, 0, '#2a1d20', false);
+      ell(k * 0.22 - 0.02, 0.0, 0.022, 0.026, 0, '#ffffff', false);
+      ell(k * 0.4, 0.2, 0.1, 0.06, 0, 'rgba(247,150,175,0.55)', false);
+      g.lineWidth = s * 0.018; g.strokeStyle = '#8a6a5a';
+      for (const d of [-0.05, 0.05]) { g.beginPath(); g.moveTo(k * 0.34 * s, (0.16 + d) * s); g.lineTo(k * 0.72 * s, (0.12 + d * 2.2) * s); g.stroke(); }
+    }
+    poly([[-0.05, 0.13], [0.05, 0.13], [0, 0.19]], '#f28ba0', false);
+    g.lineWidth = s * 0.02; g.strokeStyle = '#2a1d20';
+    for (const k of [-1, 1]) { g.beginPath(); g.arc(k * 0.045 * s, 0.21 * s, 0.045 * s, 0, Math.PI); g.stroke(); }
+    // the bow
+    g.lineWidth = s * 0.02; g.strokeStyle = '#d9799b';
+    for (const k of [-1, 1]) poly([[0.42, -0.42], [0.42 + k * 0.17, -0.52], [0.42 + k * 0.17, -0.3]], '#f7a8c4');
+    ell(0.42, -0.42, 0.05, 0.05, 0, '#f48fb1');
     g.restore();
   }
   const heart2d = (g, x, y, k) => {
@@ -466,7 +474,7 @@ export function buildScene(scene, renderer) {
     g.fillStyle = '#f6cf3a'; g.beginPath(); g.arc(x, y, r * 0.6, 0, Math.PI * 2); g.fill();
   };
 
-  // What is on TV: Melody hopping across a meadow under a sky that slowly changes
+  // What is on TV: kitty hopping across a meadow under a sky that slowly changes
   // colour, with hearts floating up. Redrawn fifteen times a second while it is on.
   const tvShow = (() => {
     const c = document.createElement('canvas');
@@ -486,7 +494,7 @@ export function buildScene(scene, renderer) {
       g.fillStyle = '#f48fb1';
       for (let i = 0; i < 7; i++) heart2d(g, (i * 53 + 25) % 320, 190 - ((time * 28 + i * 41) % 230), 0.5 + (i % 3) * 0.2);
       const x = 40 + (time * 45) % 260, hop = Math.abs(Math.sin(time * 4.2));
-      drawMelody(g, x, 118 - hop * 26, 46);
+      drawKitty(g, x, 118 - hop * 26, 46);
       texture.needsUpdate = true;
     };
     draw();
@@ -496,7 +504,7 @@ export function buildScene(scene, renderer) {
     };
   })();
 
-  // The living-room rug: blush pink, a white scalloped border, Melody in the middle, hearts and daisies about her.
+  // The living-room rug: blush pink, a white scalloped border, kitty in the middle, hearts and daisies about her.
   const rugTex = tex(1024, 738, (g, w, h) => {
     g.fillStyle = '#fde3ec'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#ffffff';
@@ -508,20 +516,20 @@ export function buildScene(scene, renderer) {
       if (Math.hypot(x - w / 2, (y - h / 2 - 40) * 1.2) < 270) continue;
       if (i % 2) { g.fillStyle = '#f7a8c4'; heart2d(g, x, y, 1.1); } else flower2d(g, x, y, 11);
     }
-    drawMelody(g, w / 2, h / 2 + 70, 240);
+    drawKitty(g, w / 2, h / 2 + 70, 240);
   });
-  // The kids' round rug: Melody in a ring of flowers.
+  // The kids' round rug: kitty in a ring of flowers.
   const melodyRoundTex = tex(1024, 1024, (g, s) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, s, s);
     g.fillStyle = '#f9c1d3'; g.beginPath(); g.arc(s / 2, s / 2, s * 0.47, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fde3ec'; g.beginPath(); g.arc(s / 2, s / 2, s * 0.4, 0, Math.PI * 2); g.fill();
     for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; flower2d(g, s / 2 + Math.cos(a) * s * 0.435, s / 2 + Math.sin(a) * s * 0.435, 14); }
-    drawMelody(g, s / 2, s / 2 + 90, 260);
+    drawKitty(g, s / 2, s / 2 + 90, 260);
   });
-  // Bedding: little Melody faces and hearts on pale pink. One tile = 0.5 m.
+  // Bedding: little kitty faces and hearts on pale pink. One tile = 0.5 m.
   const melodyBedTex = tex(512, 512, (g, s) => {
     g.fillStyle = '#fde6ee'; g.fillRect(0, 0, s, s);
-    for (const [x, y] of [[128, 150], [384, 406]]) drawMelody(g, x, y, 62);
+    for (const [x, y] of [[128, 150], [384, 406]]) drawKitty(g, x, y, 62);
     g.fillStyle = '#f7a8c4';
     for (const [x, y] of [[384, 140], [128, 400]]) heart2d(g, x, y, 1.3);
     for (const [x, y] of [[250, 270], [20, 270], [250, 20], [490, 500]]) flower2d(g, x, y, 9);
@@ -529,9 +537,9 @@ export function buildScene(scene, renderer) {
   // A cushion face.
   const melodyCushionTex = tex(256, 256, (g, s) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, s, s);
-    drawMelody(g, s / 2, s / 2 + 40, 92);
+    drawKitty(g, s / 2, s / 2 + 40, 92);
   });
-  // A print for the walls: Melody among flowers under a pastel sky.
+  // A print for the walls: kitty among flowers under a pastel sky.
   const melodyPosterTex = tex(512, 682, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#dff0fb'); bg.addColorStop(1, '#fde3ec');
@@ -540,7 +548,7 @@ export function buildScene(scene, renderer) {
     for (const [x, y, r] of [[90, 110, 40], [140, 95, 52], [190, 112, 38], [380, 70, 30], [420, 60, 40], [455, 75, 28]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = '#bfe6c8'; g.beginPath(); g.ellipse(w / 2, h + 60, w * 0.8, 200, 0, 0, Math.PI * 2); g.fill();
     for (let i = 0; i < 16; i++) flower2d(g, 30 + rand() * (w - 60), h - 120 + rand() * 100, 10 + rand() * 6);
-    drawMelody(g, w / 2, h / 2 + 50, 170);
+    drawKitty(g, w / 2, h / 2 + 50, 170);
     g.fillStyle = '#f7a8c4';
     for (const [x, y] of [[80, 300], [440, 260], [420, 420]]) heart2d(g, x, y, 1.4);
   });
@@ -1261,7 +1269,7 @@ export function buildScene(scene, renderer) {
     scatter(new THREE.SphereGeometry(1, 14, 10), leafGreen, list, g);
     return g;
   }
-  // a cuddly toy rabbit; everything but the face is plush
+  // (no longer used: there are no rabbits in the house)
   function bunnyToy(x, y, z, rotY, fur, k = 1) {
     const g = group(x, y, z, rotY), plush = [];
     const part = (r, m, px, py, pz, sx = 1, sy = 1, sz = 1, rz = 0) => {
@@ -1285,13 +1293,13 @@ export function buildScene(scene, renderer) {
     return g;
   }
 
-  // ---------- My Melody, as a plush about 35 cm tall (k = 1) ----------
-  // Pink hood with long ears, a white face, black eyes, a yellow nose, a white flower
-  // with a yellow centre at the foot of one ear, pink body, white paws and feet.
-  function melodyToy(x, y, z, rotY, k = 1, parent = root) {
+  // ---------- a kitten plush about 35 cm tall (k = 1) ----------
+  // A round cream head with pointed ears, a white face, black eyes, a pink nose, a white
+  // flower with a yellow centre by one ear, a pink body, cream paws and white feet.
+  function kittyToy(x, y, z, rotY, k = 1, parent = root) {
     const g = group(x, y, z, rotY, parent), plush = [];
     const pink = mat(0xf7a8c4, null, { roughness: 1 }), white = mat(0xfffafa, null, { roughness: 1 });
-    const black = mat(0x231a1d, null, { roughness: 0.3 }), yellow = mat(0xf6cf3a, null, { roughness: 0.6 });
+    const black = mat(0x231a1d, null, { roughness: 0.3 }), yellow = mat(0xf6cf3a, null, { roughness: 0.6 }), kfur = mat(0xfff0e2, null, { roughness: 1 }), kpink = mat(0xf28ba0, null, { roughness: 0.5 });
     const part = (r, m, px, py, pz, sx = 1, sy = 1, sz = 1, fur = true) => {
       const p = add(new THREE.SphereGeometry(r, 24, 16), m, px * k, py * k, pz * k, g);
       p.scale.set(sx * k, sy * k, sz * k);
@@ -1301,15 +1309,17 @@ export function buildScene(scene, renderer) {
     for (const s of [-1, 1]) part(1, white, s * 0.042, 0.022, 0.025, 0.036, 0.024, 0.05);       // feet
     part(1, pink, 0, 0.1, 0, 0.075, 0.085, 0.065);                                              // body
     for (const s of [-1, 1]) {
-      const arm = part(1, pink, s * 0.075, 0.115, 0.012, 0.026, 0.05, 0.026);
+      const arm = part(1, kfur, s * 0.075, 0.115, 0.012, 0.026, 0.05, 0.026);
       arm.rotation.z = s * 0.55;
       part(1, white, s * 0.098, 0.08, 0.02, 0.021, 0.021, 0.021);                               // paws
     }
     const hy = 0.245;
-    part(1, pink, 0, hy, 0, 0.118, 0.1, 0.1);                                                   // the hood
-    for (const s of [-1, 1]) {
-      const ear = part(1, pink, s * 0.05, hy + 0.15, -0.012, 0.034, 0.1, 0.024);
-      ear.rotation.z = -s * 0.16;
+    part(1, kfur, 0, hy, 0, 0.118, 0.1, 0.1);                                                   // the head
+    for (const s of [-1, 1]) {                                                                  // pointed ears
+      const ear = add(new THREE.ConeGeometry(0.042 * k, 0.075 * k, 20), kfur, s * 0.068 * k, (hy + 0.09) * k, -0.01 * k, g);
+      ear.rotation.z = -s * 0.38;
+      const inner2 = add(new THREE.ConeGeometry(0.026 * k, 0.05 * k, 16), mat(0xf7b2c4, null, { roughness: 1 }), s * 0.066 * k, (hy + 0.088) * k, 0.006 * k, g);
+      inner2.rotation.z = -s * 0.38; inner2.scale.z = 0.5;
     }
     const FX = 0.094, FY = 0.074, FZ = 0.07, fy = hy - 0.02, fz = 0.048;
     part(1, white, 0, fy, fz, FX, FY, FZ);                                                      // face, framed by the hood
@@ -1324,7 +1334,7 @@ export function buildScene(scene, renderer) {
       part(1, black, at.x, at.y, at.z, 0.009, 0.013, 0.005, false).quaternion.setFromUnitVectors(z1, n);
     }
     const [na, nn] = onFace(0, -0.018, 0.008);
-    part(1, yellow, na.x, na.y, na.z, 0.011, 0.008, 0.006, false).quaternion.setFromUnitVectors(z1, nn);
+    part(1, kpink, na.x, na.y, na.z, 0.011, 0.008, 0.006, false).quaternion.setFromUnitVectors(z1, nn);
     // the flower, on the hood at the foot of her ear
     const fl = group(0.075 * k, (hy + 0.075) * k, 0.055 * k, 0, g);
     fl.rotation.set(-0.45, 0.55, 0);
@@ -1334,12 +1344,12 @@ export function buildScene(scene, renderer) {
     }
     add(new THREE.SphereGeometry(0.009 * k, 12, 8), yellow, 0, 0, 0.005 * k, fl);
     fluff(plush, { length: 0.006 * k, layers: 9, strand: 0.0017 * k, droop: 0.05, shade: 0.78, parent: g });
-    return pickable(g, 'Melody plush', { plush: true });
+    return pickable(g, 'kitty plush', { plush: true });
   }
 
   // a cushion with a face on it, standing up and leaning back, facing local +z of `parent`
   function faceCushion(map, wd, x, y, z, parent, lean = 0.2) {
-    const g = pickable(group(x, y, z, 0, parent), 'Melody cushion');
+    const g = pickable(group(x, y, z, 0, parent), 'kitty cushion');
     const c = add(pillowGeo(wd, wd, 0.12), mat(0xffffff, map), 0, 0, 0, g);
     c.rotation.order = 'YXZ';
     c.rotation.set(-Math.PI / 2 + lean, Math.PI, 0);
@@ -1364,7 +1374,7 @@ export function buildScene(scene, renderer) {
     return { g, sit: seatY + seatT, front: -depth / 2 + backT + 0.24 };
   }
 
-  // a chair built facing +z; the back has bunny ears, Melody style
+  // a chair built facing +z, with a rounded back
   function chair(x, z, rotY, color, k = 1) {
     const g = group(x, 0, z, rotY), m = paint(color);
     g.scale.setScalar(k);
@@ -1378,11 +1388,7 @@ export function buildScene(scene, renderer) {
     const back = group(0, 0.8, -0.215, 0, g);
     back.rotation.x = -0.12;
     soft(0.42, 0.22, 0.04, 0.02, m, 0, 0, 0, back);
-    for (const s of [-1, 1]) {
-      const ear = ball(1, m, s * 0.1, 0.22, 0, back, 0.05, 0.13, 0.018);
-      ear.rotation.z = -s * 0.15;
-      ball(1, paint(P.white), s * 0.1, 0.22, 0.012, back, 0.025, 0.085, 0.01).rotation.z = -s * 0.15;
-    }
+    ball(1, m, 0, 0.1, 0, back, 0.21, 0.07, 0.02);                                            // a rounded top
     return g;
   }
 
@@ -1487,7 +1493,7 @@ export function buildScene(scene, renderer) {
 
   // ---------- living room (top left of the sketch) ----------
   {
-    // the Melody rug, the right way up from the TV end
+    // the kitty rug, the right way up from the TV end
     const rx = 2.6, rz = 2.0, rw = 2.5, rd = 1.8;
     soft(rw, 0.014, rd, 0.007, mat(0xf4a6bf), rx, 0.007, rz).castShadow = false;
     const top = add(new THREE.PlaneGeometry(rw - 0.02, rd - 0.02), mat(0xffffff, rugTex, { roughness: 1 }), rx, 0.0145, rz);
@@ -1540,8 +1546,8 @@ export function buildScene(scene, renderer) {
         ball(0.015, gold, bx, y, d / 2 + 0.02, g);
       }
     }
-    // in the open middle, under the TV: a little Melody, a stack of blocks and a ball
-    melodyToy(-0.22, 0.12, 0.02, 0, 0.6, g);
+    // in the open middle, under the TV: a little kitty, a stack of blocks and a ball
+    kittyToy(-0.22, 0.12, 0.02, 0, 0.6, g);
     [[0xfbd3df, 0.12, 0.05], [0xbfe6d6, 0.2, -0.04], [0xfbe7a6, 0.15, 0.02]].forEach(([c, x, z], i) => {
       box(0.07, 0.07, 0.07, paint(c), 0, 0, 0, pickable(group(x, 0.155 + (i === 2 ? 0.07 : 0), z, i * 0.4, g), 'toy block'));
     });
@@ -1560,9 +1566,9 @@ export function buildScene(scene, renderer) {
     // and more toys on the floor in front, as drawn
     const toy = (c, x, z, ry) => box(0.08, 0.08, 0.08, paint(c), 0, 0, 0, pickable(group(x, 0.04, z, ry), 'toy block'));
     toy(0xbfe6d6, 2.15, ZL - 0.62, 0.3); toy(0xfbd3df, 2.27, ZL - 0.58, -0.4); toy(0xfbe7a6, 2.2, ZL - 0.7, 0.9);
-    melodyToy(2.95, 0, ZL - 0.6, Math.PI - 0.5, 0.8);
+    kittyToy(2.95, 0, ZL - 0.6, Math.PI - 0.5, 0.8);
   }
-  // a Melody print above the sofa, and a spotty-pot plant in the north-east corner
+  // a kitty print above the sofa, and a spotty-pot plant in the north-east corner
   picture(melodyPosterTex, 0.6, 0.8, 0.04, paint(P.pink), group(2.7, 1.65, 0.006));
   pickable(potPlant(0.38, 0, ZL - 0.38, 0.17, 0.32, mat(0xffffff, dotsTex('#ffffff', '#f4a6ba', 4, 2)), 15, 0.6, 0.22), 'plant');
 
@@ -1622,7 +1628,7 @@ export function buildScene(scene, renderer) {
       cyl(0.048, 0.048, 0.025, paint(c), 0, 0.15, 0, jar);
     });
     for (let i = 0; i < 4; i++) cyl(0.1, 0.08, 0.014, porcelain, 0.95, shelfY + 0.022 + i * 0.016, back + 0.12, g);
-    melodyToy(1.12, shelfY + 0.015, back + 0.12, 0, 0.45, g);
+    kittyToy(1.12, shelfY + 0.015, back + 0.12, 0, 0.45, g);
   }
 
   // ---------- the fridge, at the west end of the kitchen: round-edged and pink, lit inside ----------
@@ -2114,7 +2120,7 @@ export function buildScene(scene, renderer) {
       });
 
 
-      // The bedroom print: a rainbow and a cloud over a sleeping bunny and the moon.
+      // The bedroom print: a rainbow and a cloud over a sleeping kitten and the moon.
       const printTex = tex(512, 666, (g, w, h) => {
         const bg = g.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, '#d9e8fb'); bg.addColorStop(1, '#fbe3ec');
@@ -2126,10 +2132,9 @@ export function buildScene(scene, renderer) {
         for (const [x, y, r] of [[150, 410, 52], [210, 380, 64], [280, 400, 56], [340, 420, 44], [230, 430, 60]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(400, 110, 46, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#d9e8fb'; g.beginPath(); g.arc(420, 96, 42, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#fff8f0';                                  // bunny curled up on the cloud
+        g.fillStyle = '#fff8f0';                                  // a kitten curled up asleep on the cloud
         g.beginPath(); g.ellipse(250, 330, 56, 34, 0, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(210, 300, 12, 34, -0.5, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(232, 294, 12, 34, -0.2, 0, Math.PI * 2); g.fill();
+        for (const [x0, x1, x2] of [[204, 212, 224], [228, 238, 248]]) { g.beginPath(); g.moveTo(x0, 312); g.lineTo(x1, 286); g.lineTo(x2, 310); g.closePath(); g.fill(); }
         g.strokeStyle = '#3a2a2e'; g.lineWidth = 3; g.beginPath(); g.arc(226, 328, 6, 0, Math.PI); g.stroke();
         g.fillStyle = '#8a7a9a'; g.font = 'italic 34px Georgia, serif'; g.textAlign = 'center'; g.fillText('sweet dreams', w / 2, 590);
       });
@@ -2263,7 +2268,7 @@ export function buildScene(scene, renderer) {
       // the dark section colour of the base slab, as in an architect's cut-away model.
       const block = (x0, x1, z0, z1, y0 = 0, y1 = H) => {
         const ends = [x1 >= W / 2, x0 <= -W / 2, y1 >= H, false, z1 >= D / 2, z0 <= -D / 2];   // +x -x +y -y +z -z
-        return add(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), ends.map(e => e ? cut : inner), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        return add(meterUV(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), x1 - x0, y1 - y0, z1 - z0), ends.map(e => e ? cut : inner), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
       };
       block(PX - T / 2, PX + T / 2, -D / 2, BED_DOOR[0]);
       block(PX - T / 2, PX + T / 2, BED_DOOR[0], BED_DOOR[1], DOOR_H);
@@ -2283,6 +2288,7 @@ export function buildScene(scene, renderer) {
       }
 
 
+      magicExtras.walls.push(wallMat); magicExtras.inners.push(inner); magicExtras.floors.push(floor.material); magicExtras.ceils.push(ceiling.material);
       // her windows: the living room's and the bedroom's on the east wall, shut, curtains tied back; the bedroom's south one open
       windowUnit(LIVING_WINDOW[1] - LIVING_WINDOW[0], DEEP, (LIVING_WINDOW[0] + LIVING_WINDOW[1]) / 2, -D / 2, 0, sheerMap, 0.06, false, [1.3, 1.3], true, Y0, Y1);
       windowUnit(BED_EAST_WINDOW[1] - BED_EAST_WINDOW[0], DEEP, (BED_EAST_WINDOW[0] + BED_EAST_WINDOW[1]) / 2, -D / 2, 0, sheerMap, 0.7, false, [1.3, 1.3], true, Y0, Y1);
@@ -2303,7 +2309,6 @@ export function buildScene(scene, renderer) {
         cyl(0.022, 0.022, 0.2, chrome, 0, 0.61, -0.04, g);
         soft(1.2, 0.7, 0.045, 0.012, mat(0x1d1d22, null, { roughness: 0.3 }), 0, 1.06, -0.04, g);   // TV
         flat(1.16, 0.66, mat(0x07080b, null, { roughness: 0.06 }), 0, 1.06, -0.016, g);            // screen, switched off
-        bunnyToy(U(0.245) + 0.55, 0.5, -D / 2 + 0.27, -0.3, paint(P.cream), 0.55);                                      // a little rabbit sitting on the console
       }
 
       // ---------- the flower rug, the sofa on it facing the TV ----------
@@ -2337,7 +2342,7 @@ export function buildScene(scene, renderer) {
           const c = add(pillowGeo(0.66, 0.42, 0.18), fabric, x, cy, z1 - backT - 0.1);
           c.rotation.x = backTilt;
         }
-        // four throw cushions in front of them, spaced apart: a heart, a round one, a bunny face, a star
+        // four throw cushions in front of them, spaced apart: a heart, a round one, a kitten face, a star
         const front = z1 - backT - 0.1 - 0.17, lean = -0.2, sitY = seatY + seatT;
         const heart = add(puffed(heartShape(0.36), 0.05, 0.035), velvet(0xf7a8bd), -2.98, sitY + 0.17, front);
         heart.rotation.set(-lean, Math.PI, 0);
@@ -2346,7 +2351,6 @@ export function buildScene(scene, renderer) {
         ball(0.02, gold, -2.42, sitY + 0.16 + 0.012, front - 0.062, scene);
         const bunny = add(pillowGeo(0.32, 0.32, 0.12), mat(0xffffff, bunnyFaceTex), -1.88, sitY + 0.16, front);
         bunny.rotation.set(-Math.PI / 2 - lean, 0, Math.PI);                                              // face to the room
-        for (const s of [-1, 1]) { const ear = ball(1, paint(P.cream), -1.88 + s * 0.07, sitY + 0.36, front + 0.03, scene, 0.035, 0.08, 0.025); ear.rotation.set(lean, 0, -s * 0.2); }
         const star = add(puffed(starShape(0.16, 0.52), 0.05, 0.03), velvet(0xfbe7a6), -1.4, sitY + 0.16, front);
         star.rotation.set(-lean, Math.PI, 0);
         fluff([bunny], { length: 0.006, layers: 7, strand: 0.0018, shade: 0.8, uvSize: [0.32, 0.32] });
@@ -2503,7 +2507,7 @@ export function buildScene(scene, renderer) {
         const lz0 = bz1 - 0.44, lz1 = bz1 - 0.06, lx = bx0 - 0.03;
         for (const z of [lz0, lz1]) soft(0.05, railY, 0.05, 0.01, frame, lx, railY / 2, z);
         for (let y = 0.3; y < plat; y += 0.3) soft(0.07, 0.04, lz1 - lz0, 0.01, oak, lx, y, (lz0 + lz1) / 2);
-        // bedding: a plump pink duvet with hearts, a dotty pillow, and a plush rabbit
+        // bedding: a plump pink duvet with hearts, a dotty pillow, and her chick
         const duvet = add(pillowGeo(bx1 - bx0 - 0.06, 1.42, 0.13), mat(0xffffff, duvetTex), mx, mattTop + 0.045, bz1 - 0.06 - 0.71);
         const pillow = add(pillowGeo(0.62, 0.4, 0.15), mat(0xffffff, dotsTex('#ffffff', '#f7b9c8', 2)), mx, mattTop + 0.06, bz0 + 0.3);
         fluff([duvet], { length: 0.006, layers: 6, strand: 0.0018, shade: 0.85, uvSize: [bx1 - bx0 - 0.06, 1.42] });
@@ -2741,6 +2745,7 @@ export function buildScene(scene, renderer) {
     };
     const ov = 0.3, top = EH + 1.6, ra = z0 - ov, rb = z1 + ov, eave = EH - 0.1, sl = Math.hypot(cxn - (x0 - ov), top - eave);
     const roofM = yardMat(0xd4c2ff, shingleTex); roofM.side = THREE.DoubleSide;
+    magicExtras.skins.push(side); magicExtras.roofs.push(roofM);
     quad([[x0 - ov, eave, ra], [x0 - ov, eave, rb], [cxn, top, rb], [cxn, top, ra]], roofM, (rb - ra) / 0.5, sl / 0.5, natRoof);
     quad([[x1 + ov, eave, ra], [x1 + ov, eave, rb], [cxn, top, rb], [cxn, top, ra]], roofM, (rb - ra) / 0.5, sl / 0.5, natRoof);
     const gm = yardMat(0xfff0f4); gm.side = THREE.DoubleSide;
@@ -2842,7 +2847,7 @@ export function buildScene(scene, renderer) {
     }
     fluff([duvet], { length: 0.006, layers: 6, strand: 0.0018, shade: 0.85, uvSize: [Wd, L * 0.66] });
     soft(Wd + 0.14, 0.03, 0.42, 0.012, mat(0xffffff, knitTex('#fbd3df', '#fde6ee', '#f2b3c6', 6, 2)), 0, mt + 0.115, z0 + L - 0.3, g);   // knit throw across the foot
-    melodyToy(0.05, mt + 0.02, z0 + 0.62, 0, 1.0, g);
+    kittyToy(0.05, mt + 0.02, z0 + 0.62, 0, 1.0, g);
   }
   // 3: the bedside table and its lamp
   drawers(0.45, 0.55, 0.4, 2, 1, 0.24, 8.85, Math.PI / 2, paint(P.white), paint(P.pink));
@@ -2943,7 +2948,7 @@ export function buildScene(scene, renderer) {
       cyl(0.006, 0.005, 0.17, paint(c), 0, 0.085, 0, b);
       box(0.012, 0.025, 0.016, paint(0xffffff), 0, 0.18, 0.006, b);
     });
-    // the mirror above: a rounded panel with bunny ears, framed in gold
+    // the mirror above: a rounded panel, framed in gold
     const mg = group(0, 1.6, -dep / 2 + 0.004, 0, g), mirrorMat = mat(0xdfe6ee, null, { metalness: 1, roughness: 0.04 });
     const rr = (wd, h, r) => {
       const s = new THREE.Shape(), a = -wd / 2, b = -h / 2;
@@ -2955,10 +2960,7 @@ export function buildScene(scene, renderer) {
     const oval = (rx, ry) => { const s = new THREE.Shape(); s.absellipse(0, 0, rx, ry, 0, Math.PI * 2); return s; };
     add(new THREE.ShapeGeometry(rr(0.86, 0.72, 0.2), 16), gold, 0, 0, 0, mg);
     add(new THREE.ShapeGeometry(rr(0.8, 0.66, 0.17), 16), mirrorMat, 0, 0, 0.003, mg);
-    for (const s of [-1, 1]) {
-      add(new THREE.ShapeGeometry(oval(0.08, 0.2), 24), gold, s * 0.2, 0.5, -0.001, mg);
-      add(new THREE.ShapeGeometry(oval(0.05, 0.16), 24), paint(0xf7a8c4), s * 0.2, 0.5, 0.002, mg);
-    }
+    void oval;
     // a pair of wall lights either side of the mirror: the bathroom has no window, so these are its clickable lamp
     const sconceShade = shadeMat(0xffffff, dotsTex('#ffffff', '#fbd3df', 3, 1)), sconceBulb = bulbMat(), sconces = group(0, 0, 0, 0, g);
     for (const s of [-1, 1]) {
@@ -3073,7 +3075,7 @@ export function buildScene(scene, renderer) {
   }
 
   // ---------- the kids' room ----------
-  // 10: the table against the south wall, with a desk lamp, crayons and a sketchbook; a Melody print above
+  // 10: the table against the south wall, with a desk lamp, crayons and a sketchbook; a kitty print above
   {
     const wallZ = ZN + T / 2, top = 0.62, g = group(6.7, 0, wallZ + 0.28);
     soft(1.3, 0.035, 0.52, 0.012, paint(P.white), 0, top, 0, g);
@@ -3115,7 +3117,7 @@ export function buildScene(scene, renderer) {
       bedding.push(add(pillowGeo(bw + 0.02, bl * 0.66, 0.11), mat(0xffffff, melodyBedTex), 0, mt + 0.04, bl / 2 - bl * 0.33 - 0.02, g));
       const pg = pickable(group(0, mt + 0.06, -bl / 2 + 0.26, 0, g), 'pillow');
       pillows.push([add(pillowGeo(0.6, 0.36, 0.14), mat(0xffffff, dotsTex('#ffffff', '#f7b9c8', 2)), 0, 0, 0, pg), pg]);
-      melodyToy(-0.12, mt + 0.02, -bl / 2 + 0.58, -Math.PI / 2 + 0.3, k, g);
+      kittyToy(-0.12, mt + 0.02, -bl / 2 + 0.58, -Math.PI / 2 + 0.3, k, g);
       for (const sz of [-1, 1]) soft(bw, 0.42, 0.03, 0.012, accent, 0, y0 + 0.3, sz * (bl / 2 + 0.02), g);   // pink end boards
     }
     fluff(bedding, { length: 0.006, layers: 6, strand: 0.0018, shade: 0.85, uvSize: [bw, bl * 0.66] });
@@ -3133,7 +3135,7 @@ export function buildScene(scene, renderer) {
   wardrobe(0.8, 1.75, 0.52, 7.25, ZK - 0.28, Math.PI, paint(P.white), paint(P.pink));
   wardrobe(0.8, 1.75, 0.52, 8.1, ZK - 0.28, Math.PI, paint(P.white), paint(0xfbd3df));
   {
-    // a round Melody rug in the middle of the room
+    // a round kitty rug in the middle of the room
     const rug = add(new THREE.CircleGeometry(0.8, 64), mat(0xffffff, melodyRoundTex, { roughness: 1 }), 6.9, 0.012, 12.15);
     rug.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
     rug.castShadow = false;
@@ -3173,6 +3175,8 @@ export function buildScene(scene, renderer) {
     }, 0.25, 0.25);
     ceiling.material = ceiling.material.clone();                   // (Natalie's house shares the plain one)
     const ceilMat = ceiling.material, keep = { wallMap: wallMat.map, wallBump: wallMat.bumpMap, innerMap: inner.map, skinMap: houseSkinMat.map };
+    const keepX = new Map();                                       // Natalie's materials as they were
+    for (const list of Object.values(magicExtras)) for (const m of list) keepX.set(m, { map: m.map, bump: m.bumpMap, bs: m.bumpScale, color: m.color.clone(), em: m.emissiveMap, emI: m.emissiveIntensity, emC: m.emissive ? m.emissive.clone() : null });
 
     cur = stat;
     const darkWood = mat(0x4a2e1e, null, { roughness: 0.7 }), brass2 = gold;
@@ -3200,6 +3204,8 @@ export function buildScene(scene, renderer) {
     pennant('#1d5a3a', '#cfd6dc', 'moon', 3.95, 0.012, 0);
     pennant('#1d2f6e', '#c98f4a', 'star', 6.3, ZM - T / 2 - 0.012, Math.PI);
     pennant('#d8a520', '#1e1a16', 'comet', 8.6, ZM - T / 2 - 0.012, Math.PI);
+    pennant('#1d5a3a', '#cfd6dc', 'star', 10.1, NAT.z1 - 0.012, Math.PI);           // and two in Natalie's living room
+    pennant('#8e1b22', '#e8b84a', 'moon', 11.6, NAT.z1 - 0.012, Math.PI);
     // a tall case of spell books against the living room's north wall
     {
       const x0 = 0.25, x1 = 1.55, d = 0.32, h = 2.0, z = ZL - d / 2 - 0.01;
@@ -3283,6 +3289,7 @@ export function buildScene(scene, renderer) {
     const scatterIn = (x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) spots2.push([x0 + rand() * (x1 - x0), 2.05 + rand() * 0.4, z0 + rand() * (z1 - z0), rand() * 6]); };
     scatterIn(0.4, 3.5, 0.5, 3.5, 9); scatterIn(5.3, 9.0, 1.0, 5.0, 8); scatterIn(4.0, 4.8, 4.2, 5.2, 2); scatterIn(0.4, 4.6, 5.8, 9.6, 8);
     scatterIn(5.5, 9.1, 5.7, 9.8, 6); scatterIn(5.4, 9.1, 10.4, 13.2, 6); scatterIn(3.9, 4.9, 10.1, 11.3, 1);
+    scatterIn(9.8, 15.0, -14.0, -9.4, 10); scatterIn(9.8, 13.2, -17.0, -14.6, 5); scatterIn(13.6, 15.1, -17.1, -14.6, 3);   // Natalie's house
     const candleBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.022, 0.16, 12), mat(0xfff4dc, null, { roughness: 0.6, emissive: 0x332211 }), spots2.length);
     const flame = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc46a }), spots2.length);
     candleBody.castShadow = false; flame.castShadow = false;
@@ -3291,7 +3298,7 @@ export function buildScene(scene, renderer) {
     hideFromAO.push(flame);
     const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v4 = new THREE.Vector3(), sc4 = new THREE.Vector3();
     // their warm light: one flickering light in each main room
-    const glow = [[1.9, 2.2, 2.0], [7.2, 2.2, 3.0], [2.4, 2.2, 7.8], [7.2, 2.2, 11.8]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffa860, 0, 6, 2); l.position.set(x, y, z); root.add(l); return l; });
+    const glow = [[1.9, 2.2, 2.0], [7.2, 2.2, 3.0], [2.4, 2.2, 7.8], [7.2, 2.2, 11.8], [12.0, 2.2, -11.5], [11.4, 2.2, -15.8]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffa860, 0, 6, 2); l.position.set(x, y, z); root.add(l); return l; });
     // the cauldron's brew: a glowing green surface and bubbles rising from it
     const brew = add(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({ color: 0x3fd060, emissive: 0x2fbf50, emissiveIntensity: 1.2, roughness: 0.2 }), cauldron.x, 0.47, cauldron.z, mg);
     brew.rotation.x = -Math.PI / 2; brew.castShadow = false;
@@ -3311,8 +3318,8 @@ export function buildScene(scene, renderer) {
     hideFromAO.push(...motes, ...bubbles);
     // drifting sparkles in the air
     const nSp = 140, spPos = new Float32Array(nSp * 3), spSeed = [];
-    const rooms = [[0.3, 3.6, 0.3, 3.7], [5.2, 9.2, 0.8, 5.2], [0.3, 4.7, 5.6, 9.8], [5.3, 9.2, 10.2, 13.4]];
-    for (let i = 0; i < nSp; i++) { const r = rooms[i % 4]; spSeed.push([r[0] + rand() * (r[1] - r[0]), 1.1 + rand() * 1.4, r[2] + rand() * (r[3] - r[2]), rand() * 6]); }
+    const rooms = [[0.3, 3.6, 0.3, 3.7], [5.2, 9.2, 0.8, 5.2], [0.3, 4.7, 5.6, 9.8], [5.3, 9.2, 10.2, 13.4], [9.8, 15.0, -14.0, -9.4]];
+    for (let i = 0; i < nSp; i++) { const r = rooms[i % rooms.length]; spSeed.push([r[0] + rand() * (r[1] - r[0]), 1.1 + rand() * 1.4, r[2] + rand() * (r[3] - r[2]), rand() * 6]); }
     const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
     const sparkles = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xffe6a0, size: 0.025, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
     sparkles.frustumCulled = false;
@@ -3348,6 +3355,13 @@ export function buildScene(scene, renderer) {
       ceilMat.emissive.set(on ? 0xffffff : 0x000000); ceilMat.emissiveIntensity = on ? 0.45 : 0; ceilMat.color.set(on ? 0xffffff : 0xfffaf4); ceilMat.needsUpdate = true;
       houseSkinMat.map = houseSkinMat.emissiveMap = on ? stoneWallTex : keep.skinMap; houseSkinMat.needsUpdate = true;
       for (const m of roofMats) m.color.set(on ? 0x7a7f96 : 0xffffff);              // slate grey, or pink again
+      // Natalie's house too
+      const back = m => { const k = keepX.get(m); m.map = k.map; m.bumpMap = k.bump; m.bumpScale = k.bs; m.color.copy(k.color); m.emissiveMap = k.em; m.emissiveIntensity = k.emI; if (k.emC) m.emissive.copy(k.emC); m.needsUpdate = true; };
+      for (const m of [...magicExtras.walls, ...magicExtras.inners]) { if (on) { m.map = stoneWallTex; if (m.bumpMap) { m.bumpMap = stoneWallTex; m.bumpScale = 1.4; } m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
+      for (const m of magicExtras.floors) { if (on) m.color.set(0x8a6446); else back(m); }
+      for (const m of magicExtras.ceils) { if (on) { m.map = m.emissiveMap = nightTex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.45; m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
+      for (const m of magicExtras.skins) { if (on) { m.map = m.emissiveMap = stoneWallTex; m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
+      for (const m of magicExtras.roofs) { if (on) m.color.set(0x7a7f96); else back(m); }
       mg.visible = sparkles.visible = on;
       for (const l of glow) l.intensity = 0;
     }
