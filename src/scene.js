@@ -1868,7 +1868,8 @@ export function buildScene(scene, renderer) {
     });
 
     // the white picket fence round three sides
-    const white = yardMat(0xf4eee8), pickets = [], picket = new THREE.BoxGeometry(0.07, 0.72, 0.022), tip = new THREE.ConeGeometry(0.05, 0.08, 4).rotateY(Math.PI / 4);
+    const white = yardMat(0xf4eee8); yard.fence = white;
+    const pickets = [], picket = new THREE.BoxGeometry(0.07, 0.72, 0.022), tip = new THREE.ConeGeometry(0.05, 0.08, 4).rotateY(Math.PI / 4);
     const tips = [], q0 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
     const run = (ax, az, bx, bz) => {
       const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 0.14), rotY = Math.atan2(-(bz - az), bx - ax);
@@ -3360,6 +3361,45 @@ export function buildScene(scene, renderer) {
       for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3, ch = cyl(0.005, 0.005, H - chand.y, iron3, chand.x + Math.cos(a) * 0.2, (H + chand.y) / 2, chand.z + Math.sin(a) * 0.2); ch.rotation.set(Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42); }
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; cyl(0.025, 0.02, 0.02, iron3, chand.x + Math.cos(a) * 0.42, chand.y + 0.02, chand.z + Math.sin(a) * 0.42); add(new THREE.CylinderGeometry(0.018, 0.02, 0.14, 12), mat(0xfff4dc), chand.x + Math.cos(a) * 0.42, chand.y + 0.1, chand.z + Math.sin(a) * 0.42); }
     }
+    // ---- the garden: a pumpkin patch, a ring of glowing mushrooms, a glass greenhouse, a broom by the door ----
+    const pumpkinGeo = (() => {
+      const g2 = new THREE.SphereGeometry(1, 40, 24), p2 = g2.attributes.position;
+      for (let i = 0; i < p2.count; i++) { const x = p2.getX(i), y = p2.getY(i), z = p2.getZ(i), a = Math.atan2(z, x), k = 1 + 0.07 * Math.cos(a * 10); p2.setXYZ(i, x * k, y * 0.78 - Math.abs(y) * 0.05, z * k); }
+      g2.computeVertexNormals(); return g2;
+    })();
+    const orange = yardMat(0xe8822a), stemM = yardMat(0x6a5a2a), vine = yardMat(0x4a8a3a);
+    const pumpkins = [];
+    for (const [x, z, r] of [[1.0, -1.2, 0.26], [1.7, -1.05, 0.16], [2.35, -1.5, 0.2], [1.25, -2.0, 0.14], [2.0, -2.25, 0.3], [0.85, -2.7, 0.18]]) {
+      const pg = group(x, 0, z, rand() * 6, mg);                   // (kept out of the bake: the big one can wobble)
+      add(pumpkinGeo, orange, 0, r * 0.74, 0, pg).scale.setScalar(r);
+      cyl(r * 0.08, r * 0.12, r * 0.35, stemM, 0, r * 1.55, 0, pg).rotation.z = 0.2;
+      for (let k = 0; k < 3; k++) ball(1, vine, Math.cos(k * 2.1) * r * 1.2, 0.02, Math.sin(k * 2.1) * r * 1.2, pg, r * 0.6, 0.02, r * 0.35);
+      pumpkins.push(pg);
+    }
+    // a little glass greenhouse on the west side of the lawn, glowing plants on its shelves
+    const gh = { x0: 7.3, x1: 9.05, z0: -4.5, z1: -3.0 };
+    {
+      const frameG = yardMat(0x2f4a3a), gx = (gh.x0 + gh.x1) / 2, gz = (gh.z0 + gh.z1) / 2, wd = gh.x1 - gh.x0, dp = gh.z1 - gh.z0, eave = 1.5, ridge = 2.05;
+      for (const x of [gh.x0, gh.x1]) for (const z of [gh.z0, gh.z1]) box(0.05, eave, 0.05, frameG, x, eave / 2, z);
+      for (const x of [gh.x0, gh.x1]) box(0.05, 0.05, dp, frameG, x, eave, gz);
+      for (const z of [gh.z0, gh.z1]) box(wd, 0.05, 0.05, frameG, gx, eave, z);
+      box(0.05, 0.05, dp, frameG, gx, ridge, gz);
+      for (const z of [gh.z0, gh.z1]) for (const s2 of [-1, 1]) { const r2 = box(Math.hypot(wd / 2, ridge - eave), 0.04, 0.04, frameG, gx + s2 * wd / 4, (eave + ridge) / 2, z); r2.rotation.z = -s2 * Math.atan2(ridge - eave, wd / 2); }
+      box(wd - 0.2, 0.05, 0.4, yardMat(0x6b4f3c), gx, 0.7, gh.z0 + 0.3);                        // a potting bench along the back
+      for (const x of [gh.x0 + 0.15, gh.x1 - 0.15]) box(0.05, 0.7, 0.35, yardMat(0x6b4f3c), x, 0.35, gh.z0 + 0.3);
+      for (let k = 0; k < 5; k++) {
+        const px = gh.x0 + 0.25 + k * (wd - 0.5) / 4, c = [0x8a5cff, 0x3fe0c0, 0xff6ad0, 0x6aff7a, 0xffd34d][k];
+        cyl(0.07, 0.055, 0.12, yardMat(0xb06a4a), px, 0.79, gh.z0 + 0.3);
+        for (let j = 0; j < 4; j++) { const a = j * 1.6 + k; cyl(0.006, 0.006, 0.18, vine, px + Math.cos(a) * 0.03, 0.92, gh.z0 + 0.3 + Math.sin(a) * 0.03).rotation.set(Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3); }
+        add(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2 }), px, 1.02, gh.z0 + 0.3);
+      }
+    }
+    // a broom leaning on the house by the back door, for flying round the garden
+    const yardBroom = group(3.35, 0.66, -0.12, 0, mg);
+    yardBroom.rotation.x = 0.12;
+    cyl(0.016, 0.018, 1.3, mat(0x7a5232, null, { roughness: 0.6 }), 0, 0.05, 0, yardBroom);
+    add(new THREE.ConeGeometry(0.11, 0.38, 24, 1, true), mat(0xd9b46a, null, { roughness: 0.95, side: THREE.DoubleSide }), 0, -0.48, 0, yardBroom).rotation.x = Math.PI;
+    cyl(0.03, 0.03, 0.04, mat(0x2a4a8a), 0, -0.3, 0, yardBroom);
     // the hanging head must stay movable, so the owl's head comes out of the bake
     mg.attach(owlHead);
     const owlYaw = owlHead.rotation.y;
@@ -3393,6 +3433,43 @@ export function buildScene(scene, renderer) {
     const fireLight = new THREE.PointLight(0xff8a3a, 0, 5.5, 2); fireLight.position.set(fire.x, 0.55, fire.z - 0.6); root.add(fireLight);
     const chandFlames = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4; const f = add(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc46a }), chand.x + Math.cos(a) * 0.42, chand.y + 0.19, chand.z + Math.sin(a) * 0.42, mg); f.castShadow = false; return f; });
     hideFromAO.push(...flames, embers, ...chandFlames);
+    // the greenhouse's glass (see-through, so it is kept out of the shadow and AO passes)
+    {
+      const glassM = new THREE.MeshStandardMaterial({ color: 0xcfe8e0, roughness: 0.1, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+      const gx = (gh.x0 + gh.x1) / 2, gz = (gh.z0 + gh.z1) / 2, wd = gh.x1 - gh.x0, dp = gh.z1 - gh.z0, eave = 1.5, ridge = 2.05;
+      const panes = [];
+      for (const z of [gh.z0, gh.z1]) { const p2 = add(new THREE.PlaneGeometry(wd, eave), glassM, gx, eave / 2, z, mg); panes.push(p2); }
+      for (const x of [gh.x0, gh.x1]) { const p2 = add(new THREE.PlaneGeometry(dp, eave), glassM, x, eave / 2, gz, mg); p2.rotation.y = Math.PI / 2; panes.push(p2); }
+      for (const s2 of [-1, 1]) { const p2 = add(new THREE.PlaneGeometry(Math.hypot(wd / 2, ridge - eave), dp), glassM, gx + s2 * wd / 4, (eave + ridge) / 2, gz, mg); p2.rotation.set(-Math.PI / 2, s2 * Math.atan2(ridge - eave, wd / 2), Math.PI / 2); panes.push(p2); }
+      panes.forEach(p2 => { p2.castShadow = false; p2.receiveShadow = false; });
+      hideFromAO.push(...panes);
+    }
+    // a ring of glowing mushrooms on the lawn
+    const ring = { x: 4.6, z: -4.6 };
+    const shrooms = [];
+    for (let k = 0; k < 11; k++) {
+      const a = k / 11 * Math.PI * 2, x = ring.x + Math.cos(a) * 0.62, z = ring.z + Math.sin(a) * 0.62, h = 0.025 + (k % 3) * 0.006, c = k % 2 ? 0x46e6d0 : 0xb07aff;   // small enough to step over
+      cyl(0.012, 0.016, h, yardMat(0xf0ead8), x, h / 2, z, mg);
+      const cap = add(new THREE.SphereGeometry(0.022 + (k % 3) * 0.005, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1 }), x, h, z, mg);
+      cap.userData.ph = k; shrooms.push(cap);
+    }
+    // paper lanterns drifting over the garden and the meadow
+    const lanterns = [];
+    for (let k = 0; k < 12; k++) {
+      const lg = group(1 + rand() * 7.5, 2.6 + rand() * 0.9, -0.8 - rand() * (k < 8 ? 6 : 12), 0, mg);
+      add(new THREE.CylinderGeometry(0.09, 0.07, 0.16, 12), new THREE.MeshBasicMaterial({ color: 0xffb75e }), 0, 0, 0, lg);
+      cyl(0.095, 0.095, 0.015, mat(0x7a2a2a), 0, 0.085, 0, lg);
+      lg.userData.base = lg.position.clone(); lg.userData.ph = rand() * 6;
+      lanterns.push(lg);
+    }
+    // fireflies over the grass
+    const nF = 90, fPos = new Float32Array(nF * 3), fSeed = Array.from({ length: nF }, () => [0.4 + rand() * 8.6, 0.25 + rand() * 1.2, -0.6 - rand() * 12.4, rand() * 6]);
+    const fGeo = new THREE.BufferGeometry(); fGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+    const fireflies = new THREE.Points(fGeo, new THREE.PointsMaterial({ color: 0xd8ff7a, size: 0.035, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    fireflies.frustumCulled = false;
+    mg.add(fireflies);
+    hideFromAO.push(fireflies, ...shrooms, ...lanterns);
+    let pumpkinPop = 0;
     // the cauldron's brew: a glowing green surface and bubbles rising from it
     const brew = add(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({ color: 0x3fd060, emissive: 0x2fbf50, emissiveIntensity: 1.2, roughness: 0.2 }), cauldron.x, 0.47, cauldron.z, mg);
     brew.rotation.x = -Math.PI / 2; brew.castShadow = false;
@@ -3443,6 +3520,13 @@ export function buildScene(scene, renderer) {
       flameMat.opacity = 0.85 + 0.15 * Math.sin(t * 17);
       fireLight.intensity = (1.6 + 0.35 * Math.sin(t * 11) + 0.2 * Math.sin(t * 27)) * (1 + flare);
       chandFlames.forEach((f, i) => { const k = 1 + 0.25 * Math.sin(t * 12 + i * 3); f.scale.set(0.8 * k, 1.6 * k, 0.8 * k); });
+      shrooms.forEach(c => { c.material.emissiveIntensity = 0.7 + 0.5 * Math.sin(t * 1.5 + c.userData.ph) + flare; });
+      lanterns.forEach(l => { const b = l.userData.base, ph = l.userData.ph; l.position.set(b.x + Math.sin(t * 0.2 + ph) * 0.4, b.y + Math.sin(t * 0.7 + ph) * 0.12, b.z + Math.cos(t * 0.17 + ph) * 0.4); l.rotation.y = t * 0.3 + ph; });
+      for (let i = 0; i < nF; i++) { const [x, y, z, ph] = fSeed[i]; fPos.set([x + Math.sin(t * 0.6 + ph) * 0.35, y + Math.sin(t * 1.1 + ph * 2) * 0.15, z + Math.cos(t * 0.5 + ph) * 0.35], i * 3); }
+      fGeo.attributes.position.needsUpdate = true;
+      fireflies.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(t * 2.3));
+      pumpkinPop = Math.max(0, pumpkinPop - dt);
+      pumpkins[4].scale.setScalar(1 + Math.sin(pumpkinPop * 14) * 0.12 * pumpkinPop);
     };
     // Everything pastel in both houses takes a deep jewel colour while the magic is on:
     // pinks become crimson, yellows gold, greens forest green, blues navy, lilacs plum;
@@ -3495,11 +3579,13 @@ export function buildScene(scene, renderer) {
       for (const m of magicExtras.roofs) { if (on) m.color.set(0x7a7f96); else back(m); }
       mg.visible = sparkles.visible = on;
       tvShow.setMagic(on);
+      yard.fence.color.set(on ? 0x24242a : 0xf4eee8); yard.fence.emissive.set(on ? 0x24242a : 0xf4eee8);   // white pickets, or black iron railings
       for (const l of glow) l.intensity = 0;
     }
     Object.assign(magic, {
       set: setMagic, cauldron, owl, book: { x: 2.7, z: 1.75 }, broom: { x: XH + 0.13, z: 4.65, obj: broomG },
-      flash() { flare = 1.2; }, hoot() { hoot = 1.6; },
+      flash() { flare = 1.2; }, hoot() { hoot = 1.6; }, pop() { pumpkinPop = 1.5; },
+      ring, pumpkins: { x: 2.0, z: -2.25 }, yardBroom: { x: 3.35, z: -0.12, obj: yardBroom },
     });
     // bake the still things into a few meshes (one per material)
     stat.updateMatrixWorld(true);

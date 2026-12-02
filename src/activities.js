@@ -360,6 +360,45 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
       room.magic.hoot();
       yield* wait(2.6, (k, t, dt) => { A.aRx = -2.5 + Math.sin(t * 8) * 0.35; A.aRs = 0.3; A.headX = -0.3; emitEvery(dt, 1.5, 'heart', v.clone().add(new THREE.Vector3(0, 0.15, 0)), { v: [0, 0.3, 0], life: 1.3, size: 0.06 }); });
     } },
+    // the magic garden
+    fairyDance: { title: 'Dance in the fairy ring', cost: 0.1, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const r = room.magic.ring, v = W(r.x, 0, r.z);
+      yield* walk(v.x, v.z);
+      room.magic.flash();
+      const h0 = A.h;
+      yield* wait(5, (k, t, dt) => {
+        A.h = h0 + t * 2.2; A.y = 0.01 + Math.abs(Math.sin(t * 5)) * 0.08;
+        A.aLx = A.aRx = -2.7 + Math.sin(t * 5) * 0.3; A.aLs = A.aRs = 0.6;
+        const a = t * 3; emitEvery(dt, 10, 'spark', W(r.x + Math.cos(a) * 0.62, 0.15, r.z + Math.sin(a) * 0.62), { v: [0, 0.5, 0], vr: 0.15, life: 1.2, size: 0.06 });
+      });
+      A.h = h0;
+    } },
+    gardenFly: { title: 'Fly round the garden on the broom!', cost: 0.15, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const br = room.magic.yardBroom, v = W(br.x + 0.1, 0, br.z - 0.45);
+      yield* walk(v.x, v.z, 0);
+      borrow(br.obj, group, new THREE.Vector3(0, 0.24, 0.05), new THREE.Euler(PI / 2, 0, 0));
+      const x0 = A.x, z0 = A.z, h0 = A.h, c = W(4.7, 0, -3.6), R = 2.2;
+      const a0 = Math.atan2(x0 - c.x, z0 - c.z), sx = c.x + Math.sin(a0) * R, sz = c.z + Math.cos(a0) * R;
+      yield* wait(1.2, k => { const e = ease(k); A.y = 0.01 + e * 2.0; A.x = x0 + (sx - x0) * e; A.z = z0 + (sz - z0) * e; A.legL = A.legR = -1.2 * Math.min(1, k * 2); A.aLx = A.aRx = -1.1; });
+      yield* wait(8, (k, t, dt) => {
+        const a = a0 + k * PI * 2;
+        A.x = c.x + Math.sin(a) * R; A.z = c.z + Math.cos(a) * R; A.h = a + PI / 2;
+        A.y = 2.0 + Math.sin(t * 2.5) * 0.15; A.roll = -0.3; A.pitch = Math.sin(t * 2.5) * 0.06;
+        emitEvery(dt, 12, 'spark', group.position.clone().add(new THREE.Vector3(0, 0.2, 0)), { v: [0, -0.15, 0], vr: 0.1, life: 1.1, size: 0.06 });
+      });
+      A.roll = 0; A.pitch = 0;
+      const ex = A.x, ez = A.z;
+      yield* wait(1.4, k => { const e = ease(k); A.x = ex + (x0 - ex) * e; A.z = ez + (z0 - ez) * e; A.y = 2.0 - e * 1.99; A.h = h0; });
+      A.y = 0.01; A.legL = A.legR = 0;
+    } },
+    pumpkinTap: { title: 'Tap the giant pumpkin', cost: 0.01, mood: 'happy', ok: () => room.magic?.on, *run() {
+      const pk = room.magic.pumpkins, v = W(pk.x, 0.3, pk.z);
+      yield* faceTo(v.x, v.z);
+      yield* wait(0.8, (k, t) => { A.aRx = -1.2 + Math.abs(Math.sin(t * 9)) * 0.4; A.pitch = 0.15; });
+      room.magic.pop();
+      emit('spark', v, { n: 18, spread: 0.25, v: [0, 0.6, 0], vr: 0.4, life: 1.2, size: 0.07 });
+      yield* wait(1.4, () => { A.pitch = 0; A.aLx = A.aRx = -2.4; A.aLs = A.aRs = 0.5; });
+    } },
     // H: the sorting, in the magic house. Her wizard hat thinks hard (it wobbles and
     // sparkles), then calls out one of the four houses; her scarf and the kitten's turn
     // that house's colours.
@@ -792,6 +831,9 @@ export function createActivities({ room, squirrel, walker, feelings, scene, pipe
         { box: box(2.55, 2.85, 0.85, 1.05, 1.6, 1.9), acts: ['magicSpell'] },
         { box: box(3.76, 4.05, 0, 1.3, 4.5, 4.8), acts: ['magicBroom'], reach: 0.45 },
         { box: box(2.65, 2.95, 0, 1.5, 9.4, 9.7), acts: ['magicOwl'], reach: 0.5 },
+        { box: box(room.magic.ring.x - 0.7, room.magic.ring.x + 0.7, 0, 0.03, room.magic.ring.z - 0.7, room.magic.ring.z + 0.7), acts: ['fairyDance'], rug: true },
+        { box: box(3.2, 3.5, 0, 1.3, -0.25, -0.02), acts: ['gardenFly'], reach: 0.5 },
+        { box: box(1.7, 2.3, 0, 0.5, -2.55, -1.95), acts: ['pumpkinTap'] },
       ] : []),
       { box: box(room.yard.bounds.x0, room.yard.bounds.x1, 0, 0.03, room.yard.bounds.z0, room.yard.bounds.z1), acts: ['grassClouds', 'cartwheel', 'rugRoll', 'rugHop'], rug: true },
     ] : []),
