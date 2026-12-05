@@ -255,16 +255,26 @@ export function buildScene(scene, renderer) {
     }
   }
 
+  // pictures with the kitten in them remember how they were drawn, so the magic house can
+  // redraw them in wizard style (a pointed hat on the kitten, stars instead of hearts)
+  let kittyUsed = false, wizardArt = false;
+  const kittyTexs = [];
   function tex(w, h, draw, repeatX = 1, repeatY = repeatX) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
+    kittyUsed = false;
     draw(c.getContext('2d'), w, h);
+    const usedKitty = kittyUsed;
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeatX, repeatY);
     t.anisotropy = 8;
+    if (usedKitty) kittyTexs.push({ t, draw });
     return t;
+  }
+  function redrawKitties() {
+    for (const { t, draw } of kittyTexs) { const g = t.image.getContext('2d'); g.clearRect(0, 0, t.image.width, t.image.height); kittyUsed = false; draw(g, t.image.width, t.image.height); t.needsUpdate = true; }
   }
 
   // ---------- textures ----------
@@ -440,6 +450,7 @@ export function buildScene(scene, renderer) {
   // eyes, a pink nose, whiskers, pink cheeks and a pink bow by one ear. Used on the rugs,
   // the bedding, the cushions, the prints and the cartoon on the TV.
   function drawKitty(g, cx, cy, s) {
+    kittyUsed = true;
     g.save(); g.translate(cx, cy);
     g.lineWidth = s * 0.03; g.strokeStyle = '#c99a7a'; g.lineJoin = 'round';
     const poly = (pts, fill, stroke = true) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s)); g.closePath(); g.fillStyle = fill; g.fill(); if (stroke) g.stroke(); };
@@ -463,9 +474,22 @@ export function buildScene(scene, renderer) {
     g.lineWidth = s * 0.02; g.strokeStyle = '#d9799b';
     for (const k of [-1, 1]) poly([[0.42, -0.42], [0.42 + k * 0.17, -0.52], [0.42 + k * 0.17, -0.3]], '#f7a8c4');
     ell(0.42, -0.42, 0.05, 0.05, 0, '#f48fb1');
+    if (wizardArt) {                                       // in the magic house she wears a pointed wizard hat with a star
+      g.save(); g.rotate(-0.12);
+      poly([[-0.42, -0.36], [0.42, -0.36], [0.12, -1.25], [-0.02, -1.32]], '#5b3a9c');
+      g.fillStyle = '#e8c45a'; g.fillRect(-0.44 * s, -0.42 * s, 0.88 * s, 0.1 * s);
+      g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = (k % 2 ? 0.05 : 0.12) * s; g.lineTo(0.02 * s + Math.cos(a) * r, -0.8 * s + Math.sin(a) * r); } g.closePath(); g.fill();
+      g.restore();
+    }
     g.restore();
   }
   const heart2d = (g, x, y, k) => {
+    if (wizardArt) {                                       // stars instead of hearts in the magic house
+      g.save(); g.translate(x, y); g.scale(k, k); g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 6 : 14; g.lineTo(Math.cos(a) * r, Math.sin(a) * r - 2); }
+      g.closePath(); const f = g.fillStyle; g.fillStyle = '#f2c94c'; g.fill(); g.fillStyle = f; g.restore();
+      return;
+    }
     g.save(); g.translate(x, y); g.scale(k, k); g.beginPath();
     g.moveTo(0, 8); g.bezierCurveTo(-22, -6, -12, -26, 0, -12); g.bezierCurveTo(12, -26, 22, -6, 0, 8); g.fill(); g.restore();
   };
@@ -1268,9 +1292,12 @@ export function buildScene(scene, renderer) {
     box(w - 0.012, h - 0.012, d - 0.006, cream, 0.004, h / 2, 0, b);
     return b;
   };
+  const portraitMats = [];                                 // the prints and posters: in the magic house they are moving portraits
   function picture(map, w, h, border, frameMat, parent) {
     flat(w + border * 2, h + border * 2, frameMat, 0, 0, 0, parent);
-    flat(w, h, new THREE.MeshStandardMaterial({ map, roughness: 0.6 }), 0, 0, 0.003, parent);
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
+    flat(w, h, m, 0, 0, 0.003, parent);
+    if (map.image && map.image.width === 512 && (map.image.height === 666 || map.image.height === 682)) portraitMats.push([m, map]);
   }
   // a pastel lampshade (lamps are off: it is sunrise)
   const shadeMat = (color, map) => new THREE.MeshStandardMaterial({ color, map, emissiveMap: map, emissive: 0x000000, roughness: 0.9, side: THREE.DoubleSide });
@@ -1339,6 +1366,24 @@ export function buildScene(scene, renderer) {
     return g;
   }
 
+  // a little pointed wizard hat for a toy, shown only in the magic house
+  const plushHats = [];
+  function wizardHat(r, parent, x, y, z, tilt = 0.15) {
+    const h = new THREE.Group();
+    h.position.set(x, y, z); h.rotation.set(-0.1, 0, tilt);
+    const purple = mat(0x5b3a9c, null, { roughness: 0.8 }), goldH = mat(0xe8c45a, null, { roughness: 0.4, metalness: 0.5 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.5, r * 1.5, r * 0.12, 24), purple);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, r * 2.6, 24), purple); cone.position.y = r * 1.3;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, r * 0.3, 24, 1, true), goldH); band.position.y = r * 0.2;
+    const star = new THREE.Mesh(new THREE.SphereGeometry(r * 0.18, 8, 6), goldH); star.position.set(0, r * 2.66, 0);
+    for (const m of [brim, cone, band, star]) { m.castShadow = true; h.add(m); }
+    h.visible = false;
+    parent.add(h);
+    live.add(h);                                            // kept apart from the toy's merged mesh, so it can come and go
+    plushHats.push(h);
+    return h;
+  }
+
   // ---------- a kitten plush about 35 cm tall (k = 1) ----------
   // A round cream head with pointed ears, a white face, black eyes, a pink nose, a white
   // flower with a yellow centre by one ear, a pink body, cream paws and white feet.
@@ -1390,6 +1435,7 @@ export function buildScene(scene, renderer) {
     }
     add(new THREE.SphereGeometry(0.009 * k, 12, 8), yellow, 0, 0, 0.005 * k, fl);
     fluff(plush, { length: 0.006 * k, layers: 9, strand: 0.0017 * k, droop: 0.05, shade: 0.78, parent: g });
+    wizardHat(0.045 * k, g, 0, (hy + 0.085) * k, -0.005 * k);
     return pickable(g, 'kitty plush', { plush: true });
   }
 
@@ -2246,6 +2292,7 @@ export function buildScene(scene, renderer) {
         for (const s2 of [-1, 1]) { const w = part(1, yellow, s2 * 0.088, 0.125, 0.005, 0.045, 0.02, 0.035); w.rotation.z = -s2 * 0.55; }
         const HX = 0.115, HY = 0.1, HZ = 0.092, hy = 0.255;
         part(1, yellow, 0, hy, 0, HX, HY, HZ);
+        wizardHat(0.05, g, 0.03, hy + HY + 0.01, -0.01, -0.2);         // her chick gets a wizard hat too
         for (const i of [-1, 0, 1]) { const c = part(0.024, red, i * 0.026, hy + HY - 0.004 + (i ? 0 : 0.012), -0.008, 0.9, 1.35, 0.8, false); c.rotation.z = -i * 0.45; }
         const onHead = (px, py, lift) => {
           const pz = HZ * Math.sqrt(Math.max(0, 1 - (px / HX) ** 2 - (py / HY) ** 2));
@@ -3401,6 +3448,47 @@ export function buildScene(scene, renderer) {
     cyl(0.016, 0.018, 1.3, mat(0x7a5232, null, { roughness: 0.6 }), 0, 0.05, 0, yardBroom);
     add(new THREE.ConeGeometry(0.11, 0.38, 24, 1, true), mat(0xd9b46a, null, { roughness: 0.95, side: THREE.DoubleSide }), 0, -0.48, 0, yardBroom).rotation.x = Math.PI;
     cyl(0.03, 0.03, 0.04, mat(0x2a4a8a), 0, -0.3, 0, yardBroom);
+    // ---- ordinary things in a wizard's home ----
+    // a wizard's trunk at the foot of the big bed
+    {
+      const tg = group(2.5, 0, 7.7, Math.PI / 2), leather = mat(0x6a3a22, null, { roughness: 0.7 });
+      box(0.75, 0.38, 0.42, leather, 0, 0.21, 0, tg);
+      add(new THREE.CylinderGeometry(0.21, 0.21, 0.75, 20, 1, false, 0, Math.PI), leather, 0, 0.4, 0, tg).rotation.z = Math.PI / 2;
+      for (const x of [-0.28, 0.28]) { box(0.04, 0.42, 0.44, brass2, x, 0.21, 0, tg); add(new THREE.CylinderGeometry(0.215, 0.215, 0.04, 20, 1, false, 0, Math.PI), brass2, x, 0.4, 0, tg).rotation.z = Math.PI / 2; }
+      box(0.06, 0.08, 0.02, brass2, 0, 0.36, 0.215, tg);
+    }
+    // parchment, an inkpot and a quill's resting place on the dining table and on Natalie's desk
+    const quillSpots = [[7.4, 0.77, 3.42, 0], [10.62, 0.785, -17.0, Math.PI / 2]];
+    for (const [x, y, z, r] of quillSpots) {
+      const pg2 = group(x, y, z, r);
+      add(new THREE.BoxGeometry(0.2, 0.003, 0.15), mat(0xf0e2bc, null, { roughness: 0.9 }), 0, 0.002, 0, pg2);
+      for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.13 - (k % 2) * 0.03, 0.001, 0.006), mat(0x3a2a40), -0.02, 0.0045, -0.045 + k * 0.025, pg2);
+      cyl(0.02, 0.024, 0.04, mat(0x1e2a4a, null, { roughness: 0.2 }), 0.12, 0.02, 0.04, pg2);
+    }
+    // a grandfather clock in Natalie's living room: a starry face and a pendulum
+    const clockAt = { x: 12.25, z: NAT.z1 - 0.17 };
+    {
+      const cg = group(clockAt.x, 0, clockAt.z, Math.PI), wood2 = mat(0x7a4a2a, null, { roughness: 0.6 });
+      box(0.46, 0.4, 0.3, wood2, 0, 0.2, 0, cg); box(0.38, 1.1, 0.26, wood2, 0, 0.95, 0, cg); box(0.48, 0.5, 0.32, wood2, 0, 1.75, 0, cg);
+      add(new THREE.ConeGeometry(0.3, 0.16, 4), wood2, 0, 2.08, 0, cg).rotation.y = Math.PI / 4;
+      const faceTex = tex(256, 256, (g, w) => {
+        g.fillStyle = '#1d2456'; g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
+        for (let i = 0; i < 40; i++) { g.fillStyle = '#fff3c8'; g.fillRect(rand() * 256, rand() * 256, 2, 2); }
+        g.fillStyle = '#e8c45a'; g.font = 'bold 26px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (let k = 1; k <= 12; k++) { const a = k * Math.PI / 6 - Math.PI / 2; g.fillText(['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][k - 1], 128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96); }
+        g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(128, 70, 16, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1d2456'; g.beginPath(); g.arc(136, 64, 14, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#e8c45a'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 122, 0, Math.PI * 2); g.stroke();
+      });
+      add(new THREE.CircleGeometry(0.18, 40), mat(0xffffff, faceTex, { roughness: 0.5 }), 0, 1.77, 0.162, cg);
+      add(new THREE.PlaneGeometry(0.22, 0.75), mat(0x2a1a10, null, { roughness: 1 }), 0, 0.95, 0.131, cg);    // the pendulum's window
+    }
+    // a jar of sweets on Natalie's kitchen counter
+    {
+      const jx = 12.9, jz = NAT.z1 - 0.3;
+      add(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8f4f0, roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide }), jx, 1.0, jz);
+      cyl(0.095, 0.095, 0.025, mat(0xd94a7a), jx, 1.11, jz);
+      for (let k = 0; k < 22; k++) ball(0.022, mat([0xff6a8a, 0x6ad0ff, 0xffd34d, 0x8aff8a, 0xc08aff][k % 5], null, { roughness: 0.3 }), jx + (rand() - 0.5) * 0.12, 0.93 + rand() * 0.12, jz + (rand() - 0.5) * 0.12);
+    }
     // the hanging head must stay movable, so the owl's head comes out of the bake
     mg.attach(owlHead);
     const owlYaw = owlHead.rotation.y;
@@ -3471,6 +3559,54 @@ export function buildScene(scene, renderer) {
     mg.add(fireflies);
     hideFromAO.push(fireflies, ...shrooms, ...lanterns);
     let pumpkinPop = 0;
+    // quills that write by themselves
+    const quills = quillSpots.map(([x, y, z, r]) => {
+      const q = group(x, y + 0.12, z, r, mg);
+      const feather = add(new THREE.SphereGeometry(1, 12, 8), mat(0xf4f0e8, null, { roughness: 0.8 }), 0, 0.09, 0, q); feather.scale.set(0.012, 0.09, 0.03);
+      cyl(0.002, 0.003, 0.2, mat(0x2a2a2a), 0, 0.02, 0, q);
+      q.userData.base = [x, y + 0.12, z, r];
+      return q;
+    });
+    // knitting needles knitting a scarf by themselves, over the little sofa
+    const knit = group(0.5, 1.5, 2.0, Math.PI / 2, mg);
+    const needles = [-1, 1].map(s2 => { const n = cyl(0.004, 0.004, 0.3, mat(0xc0c8d0, null, { metalness: 0.6, roughness: 0.3 }), s2 * 0.03, 0, 0, knit); n.rotation.z = s2 * 0.5; return n; });
+    const scarfTex2 = tex(32, 256, (g) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#e8b84a' : '#8e1b22'; g.fillRect(0, i * 16, 32, 16); } });
+    const knitScarf = add(new THREE.PlaneGeometry(0.1, 1), mat(0xffffff, scarfTex2, { side: THREE.DoubleSide, roughness: 0.9 }), 0, -0.25, 0, knit);
+    ball(0.05, mat(0x8e1b22, null, { roughness: 0.9 }), 0.14, -0.05, 0, knit);
+    // a model of the planets turning on top of the book case
+    const orrery = group(0.6, 2.02, ZL - 0.17, 0, mg);
+    cyl(0.05, 0.07, 0.03, brass2, 0, 0.015, 0, orrery); cyl(0.006, 0.006, 0.18, brass2, 0, 0.1, 0, orrery);
+    ball(0.035, new THREE.MeshBasicMaterial({ color: 0xffd34d }), 0, 0.2, 0, orrery);
+    const planets = [[0.07, 0.012, 0xb07a5a, 2.0], [0.11, 0.016, 0x5aa8ff, 1.2], [0.15, 0.014, 0xff7a5a, 0.8], [0.2, 0.024, 0xe8c48a, 0.45]].map(([r, sz, c, sp]) => {
+      const arm = group(0, 0.2, 0, 0, orrery);
+      cyl(0.002, 0.002, r, brass2, r / 2, 0, 0, arm).rotation.z = Math.PI / 2;
+      ball(sz, mat(c, null, { roughness: 0.5 }), r, 0, 0, arm);
+      arm.userData.sp = sp; return arm;
+    });
+    // the clock's hands and pendulum
+    const clockG = group(clockAt.x, 0, clockAt.z, Math.PI, mg);
+    const handH = box(0.012, 0.09, 0.004, brass2, 0, 1.77, 0.172, clockG), handM = box(0.008, 0.14, 0.004, brass2, 0, 1.77, 0.174, clockG);
+    handH.geometry.translate(0, 0.045, 0); handM.geometry.translate(0, 0.07, 0); handH.position.y = handM.position.y = 1.77;
+    const pend = group(0, 1.3, 0.14, 0, clockG);
+    cyl(0.004, 0.004, 0.5, brass2, 0, -0.25, 0, pend); ball(0.05, brass2, 0, -0.52, 0, pend, 1, 1, 0.3);
+    // the moving portrait: a wizard cat in her frame, who blinks, waves and lifts her hat
+    const portrait = (() => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 682;
+      const g = c.getContext('2d'), t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace;
+      return { t: t2, draw(tt) {
+        const bg = g.createLinearGradient(0, 0, 0, 682); bg.addColorStop(0, '#3a2a6e'); bg.addColorStop(1, '#7a4a6a'); g.fillStyle = bg; g.fillRect(0, 0, 512, 682);
+        g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(420, 90, 34, 0, Math.PI * 2); g.fill();
+        for (let i = 0; i < 30; i++) { g.globalAlpha = 0.5 + 0.5 * Math.sin(tt * 2 + i); g.fillStyle = '#fff8d8'; g.fillRect((i * 97) % 512, (i * 61) % 300, 3, 3); } g.globalAlpha = 1;
+        g.fillStyle = '#6a3a22'; g.fillRect(0, 560, 512, 122);                                     // the sill she sits on
+        g.fillStyle = '#2b2459'; g.beginPath(); g.ellipse(256, 520, 120, 80, 0, 0, Math.PI * 2); g.fill();   // her robe
+        const wasW = wizardArt; wizardArt = !((tt % 6) > 4.6 && (tt % 6) < 5.4); drawKitty(g, 256, 340 - Math.max(0, Math.sin(tt * 0.9)) * 6, 170); wizardArt = wasW;
+        const wave = Math.sin(tt * 6) * 0.5 * Math.max(0, Math.sin(tt * 0.7));                     // now and then she waves
+        g.save(); g.translate(360, 470); g.rotate(-0.8 + wave); g.fillStyle = '#2b2459'; g.fillRect(-18, -90, 36, 90); g.fillStyle = '#fff3e8'; g.beginPath(); g.arc(0, -95, 22, 0, Math.PI * 2); g.fill(); g.restore();
+        if ((tt % 4) < 0.15) { g.fillStyle = '#fff3e8'; for (const k of [-1, 1]) g.fillRect(256 + k * 0.22 * 170 - 14, 340 + 0.04 * 170 - 18, 28, 30); }   // a blink
+        t2.needsUpdate = true;
+      } };
+    })();
+    let portraitWait = 0;
     // the cauldron's brew: a glowing green surface and bubbles rising from it
     const brew = add(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({ color: 0x3fd060, emissive: 0x2fbf50, emissiveIntensity: 1.2, roughness: 0.2 }), cauldron.x, 0.47, cauldron.z, mg);
     brew.rotation.x = -Math.PI / 2; brew.castShadow = false;
@@ -3527,6 +3663,13 @@ export function buildScene(scene, renderer) {
       fGeo.attributes.position.needsUpdate = true;
       fireflies.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(t * 2.3));
       pumpkinPop = Math.max(0, pumpkinPop - dt);
+      quills.forEach((q, i) => { const [x, y, z, r] = q.userData.base, a = t * 3 + i; const dx = Math.sin(a * 2.3) * 0.05, dz = ((t * 0.08 + i * 0.3) % 1) * 0.1 - 0.05; q.position.set(x + Math.cos(r) * dx + Math.sin(r) * dz, y + Math.abs(Math.sin(a * 4)) * 0.01, z - Math.sin(r) * dx + Math.cos(r) * dz); q.rotation.set(0.5 + Math.sin(a * 4) * 0.1, r, 0.3); });
+      needles.forEach((n, i) => { n.rotation.z = (i ? 1 : -1) * (0.5 + Math.sin(t * 8 + i * Math.PI) * 0.25); });
+      const len = 0.3 + ((t * 0.04) % 1) * 0.7; knitScarf.scale.y = len; knitScarf.position.y = -0.05 - len / 2; knitScarf.rotation.y = Math.sin(t * 0.8) * 0.2;
+      knit.position.y = 1.5 + Math.sin(t * 1.2) * 0.03;
+      orrery.rotation.y = t * 0.2; planets.forEach(p2 => { p2.rotation.y = t * p2.userData.sp; });
+      handM.rotation.z = -t * 0.5; handH.rotation.z = -t * 0.04; pend.rotation.z = Math.sin(t * 2.5) * 0.25;
+      portraitWait -= dt; if (portraitWait <= 0) { portraitWait = 0.1; portrait.draw(t); }
       pumpkins[4].scale.setScalar(1 + Math.sin(pumpkinPop * 14) * 0.12 * pumpkinPop);
     };
     // Everything pastel in both houses takes a deep jewel colour while the magic is on:
@@ -3580,6 +3723,10 @@ export function buildScene(scene, renderer) {
       for (const m of magicExtras.roofs) { if (on) m.color.set(0x7a7f96); else back(m); }
       mg.visible = sparkles.visible = on;
       tvShow.setMagic(on);
+      wizardArt = on; redrawKitties();                                               // the kitten pictures, in wizard style or not
+      for (const h2 of plushHats) h2.visible = on;
+      if (on) portrait.draw(t);
+      for (const [m, plain] of portraitMats) m.map = on ? portrait.t : plain;
       lightBoost.k = on ? 1.9 : 1;
       yard.fence.color.set(on ? 0x24242a : 0xf4eee8); yard.fence.emissive.set(on ? 0x24242a : 0xf4eee8);   // white pickets, or black iron railings
       for (const l of glow) l.intensity = 0;
