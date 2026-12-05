@@ -75,7 +75,8 @@ export function buildScene(scene, renderer) {
   };
 
   let cur = root;                           // where add() and group() put things unless told (Natalie's room borrows this)
-  const magicExtras = { walls: [], inners: [], floors: [], ceils: [], skins: [], roofs: [] };   // Natalie's house's materials, for the magic theme
+  const magicExtras = { walls: [], inners: [], floors: [], ceils: [], skins: [], roofs: [] };
+  const lightBoost = { k: 1 };                // the magic house fills its rooms with a little more light   // Natalie's house's materials, for the magic theme
   function add(geo, material, x, y, z, parent = cur) {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x, y, z);
@@ -3203,18 +3204,18 @@ export function buildScene(scene, renderer) {
     const mg = group(0, 0, 0), stat = group(0, 0, 0, 0, mg);
     live.add(mg);
     const stoneWallTex = tex(512, 512, (g, s2) => {                 // dressed stone blocks; one tile = 1.6 m
-      g.fillStyle = '#4e4840'; g.fillRect(0, 0, s2, s2);
+      g.fillStyle = '#8a8074'; g.fillRect(0, 0, s2, s2);
       const rows = 8, cols = 4, bh = s2 / rows, bw = s2 / cols;
       for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
         const x = (c + (r % 2) * 0.5) * bw;
-        g.fillStyle = `hsl(${28 + rand() * 14}, ${7 + rand() * 9}%, ${50 + rand() * 16}%)`;
+        g.fillStyle = `hsl(${30 + rand() * 12}, ${12 + rand() * 10}%, ${70 + rand() * 13}%)`;     // warm, pale sandstone
         g.fillRect(x + 3, r * bh + 3, bw - 6, bh - 6);
       }
       for (let i = 0; i < 3500; i++) { g.fillStyle = rand() < 0.5 ? 'rgba(30,25,20,0.12)' : 'rgba(255,245,225,0.1)'; g.fillRect(rand() * s2, rand() * s2, 2, 2); }
     }, 0.625, 0.625);
     const nightTex = tex(1024, 1024, (g, s2) => {                    // a night sky for the ceilings; one tile = 4 m
       const bg = g.createRadialGradient(s2 / 2, s2 / 2, 0, s2 / 2, s2 / 2, s2 * 0.75);
-      bg.addColorStop(0, '#2a2f6e'); bg.addColorStop(1, '#141737');
+      bg.addColorStop(0, '#6a7cc8'); bg.addColorStop(1, '#3d4a96');
       g.fillStyle = bg; g.fillRect(0, 0, s2, s2);
       for (let i = 0; i < 8; i++) { const x = rand() * s2, y = rand() * s2, cl = g.createRadialGradient(x, y, 0, x, y, 120); cl.addColorStop(0, 'rgba(120,110,190,0.25)'); cl.addColorStop(1, 'rgba(120,110,190,0)'); g.fillStyle = cl; g.fillRect(0, 0, s2, s2); }
       for (let i = 0; i < 420; i++) { const r = rand() < 0.9 ? 1 + rand() * 1.5 : 3 + rand() * 2; g.fillStyle = rand() < 0.8 ? '#fff8e0' : '#cfe0ff'; g.beginPath(); g.arc(rand() * s2, rand() * s2, r, 0, Math.PI * 2); g.fill(); }
@@ -3420,7 +3421,7 @@ export function buildScene(scene, renderer) {
     hideFromAO.push(flame);
     const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v4 = new THREE.Vector3(), sc4 = new THREE.Vector3();
     // their warm light: one flickering light in each main room
-    const glow = [[1.9, 2.2, 2.0], [7.2, 2.2, 3.0], [2.4, 2.2, 7.8], [7.2, 2.2, 11.8], [12.0, 2.2, -11.5], [11.4, 2.2, -15.8]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffa860, 0, 6, 2); l.position.set(x, y, z); root.add(l); return l; });
+    const glow = [[1.9, 2.2, 2.0], [7.2, 2.2, 3.0], [2.4, 2.2, 7.8], [7.2, 2.2, 11.8], [12.0, 2.2, -11.5], [11.4, 2.2, -15.8]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffc080, 0, 7, 2); l.position.set(x, y, z); root.add(l); return l; });
     // the fire: flames that sway and flicker (soft additive sprites), embers and a warm light
     const flameTex = tex(128, 256, (g, w, h) => {
       const gr = g.createRadialGradient(w / 2, h * 0.72, 4, w / 2, h * 0.6, h * 0.55);
@@ -3506,7 +3507,7 @@ export function buildScene(scene, renderer) {
         m4.compose(v4.set(x, yy + 0.1, z), q4, sc4.set(f * 0.8, f * 1.6, f * 0.8)); flame.setMatrixAt(i, m4);
       });
       candleBody.instanceMatrix.needsUpdate = flame.instanceMatrix.needsUpdate = true;
-      glow.forEach((l, i) => { l.intensity = (0.9 + 0.12 * Math.sin(t * 9 + i) + 0.06 * Math.sin(t * 23 + i * 2)) * (1 + flare * 2); });
+      glow.forEach((l, i) => { l.intensity = (1.7 + 0.15 * Math.sin(t * 9 + i) + 0.08 * Math.sin(t * 23 + i * 2)) * (1 + flare * 2); });
       bubbles.forEach(b => { const k = (b.userData.t + t * 0.35) % 1, a = b.userData.t * 20; b.position.set(cauldron.x + Math.cos(a) * 0.12 * (1 - k), 0.47 + k * 0.25, cauldron.z + Math.sin(a) * 0.12 * (1 - k)); b.scale.setScalar(1 - k * 0.7); });
       brew.material.emissiveIntensity = 1.1 + 0.25 * Math.sin(t * 3) + flare;
       bookG.position.y = 0.95 + Math.sin(t * 1.3) * 0.05; bookG.rotation.y = t * (0.3 + flare * 4); bookG.rotation.x = Math.sin(t * 0.9) * 0.08;
@@ -3518,7 +3519,7 @@ export function buildScene(scene, renderer) {
       owlHead.position.y = 1.42 + (hoot > 0 ? Math.abs(Math.sin(hoot * 10)) * 0.02 : 0);
       flames.forEach((f, i) => { const k = f.userData.hk * (1 + 0.25 * Math.sin(t * (9 + i) + i * 2) + 0.12 * Math.sin(t * 21 + i)); f.scale.set(1 + 0.12 * Math.sin(t * 6 + i), k, 1); f.position.y = 0.12 + 0.21 * k; f.position.x = fire.x + f.userData.dx + Math.sin(t * 3.3 + i) * 0.025; });
       flameMat.opacity = 0.85 + 0.15 * Math.sin(t * 17);
-      fireLight.intensity = (1.6 + 0.35 * Math.sin(t * 11) + 0.2 * Math.sin(t * 27)) * (1 + flare);
+      fireLight.intensity = (2.4 + 0.4 * Math.sin(t * 11) + 0.25 * Math.sin(t * 27)) * (1 + flare);
       chandFlames.forEach((f, i) => { const k = 1 + 0.25 * Math.sin(t * 12 + i * 3); f.scale.set(0.8 * k, 1.6 * k, 0.8 * k); });
       shrooms.forEach(c => { c.material.emissiveIntensity = 0.7 + 0.5 * Math.sin(t * 1.5 + c.userData.ph) + flare; });
       lanterns.forEach(l => { const b = l.userData.base, ph = l.userData.ph; l.position.set(b.x + Math.sin(t * 0.2 + ph) * 0.4, b.y + Math.sin(t * 0.7 + ph) * 0.12, b.z + Math.cos(t * 0.17 + ph) * 0.4); l.rotation.y = t * 0.3 + ph; });
@@ -3538,14 +3539,14 @@ export function buildScene(scene, renderer) {
       const hsl = {}, deep = (c, hasMap, rough) => {
         c.getHSL(hsl, THREE.SRGBColorSpace);
         const out = new THREE.Color();
-        if (hasMap) return out.copy(c).multiply(new THREE.Color().setRGB(0.72, 0.5, 0.48, THREE.SRGBColorSpace));
+        if (hasMap) return out.copy(c).multiply(new THREE.Color().setRGB(0.9, 0.72, 0.68, THREE.SRGBColorSpace));
         if (hsl.s < 0.12) {
           if (hsl.l < 0.78) return null;
-          return out.setHex(rough <= 0.6 ? 0x5b3a24 : 0xd9c9a8);
+          return out.setHex(rough <= 0.6 ? 0xa0703f : 0xf2e7cc);          // honey oak, or cream parchment
         }
         if (hsl.l < 0.55) return null;
         const h = hsl.h;
-        const [th, ts, tl] = h < 0.05 || h > 0.85 ? [0.98, 0.62, 0.3] : h < 0.18 ? [0.11, 0.65, 0.42] : h < 0.48 ? [0.38, 0.45, 0.23] : h < 0.7 ? [0.62, 0.5, 0.26] : [0.8, 0.4, 0.27];
+        const [th, ts, tl] = h < 0.05 || h > 0.85 ? [0.98, 0.6, 0.45] : h < 0.18 ? [0.11, 0.7, 0.56] : h < 0.48 ? [0.38, 0.42, 0.4] : h < 0.7 ? [0.62, 0.48, 0.45] : [0.8, 0.4, 0.46];
         return out.setHSL(th, ts, tl, THREE.SRGBColorSpace);
       };
       scene.traverse(o => {
@@ -3565,20 +3566,21 @@ export function buildScene(scene, renderer) {
       if (!on) fireLight.intensity = 0;
       wallMat.map = on ? stoneWallTex : keep.wallMap; wallMat.bumpMap = on ? stoneWallTex : keep.wallBump; wallMat.bumpScale = on ? 1.4 : 0.5; wallMat.needsUpdate = true;
       inner.map = on ? stoneWallTex : keep.innerMap; inner.needsUpdate = true;
-      floor.material.color.set(on ? 0x8a6446 : 0xffffff);
+      floor.material.color.set(on ? 0xc49a6c : 0xffffff);
       ceilMat.map = on ? nightTex : null; ceilMat.emissiveMap = on ? nightTex : null;
-      ceilMat.emissive.set(on ? 0xffffff : 0x000000); ceilMat.emissiveIntensity = on ? 0.45 : 0; ceilMat.color.set(on ? 0xffffff : 0xfffaf4); ceilMat.needsUpdate = true;
+      ceilMat.emissive.set(on ? 0xffffff : 0x000000); ceilMat.emissiveIntensity = on ? 0.7 : 0; ceilMat.color.set(on ? 0xffffff : 0xfffaf4); ceilMat.needsUpdate = true;
       houseSkinMat.map = houseSkinMat.emissiveMap = on ? stoneWallTex : keep.skinMap; houseSkinMat.needsUpdate = true;
       for (const m of roofMats) m.color.set(on ? 0x7a7f96 : 0xffffff);              // slate grey, or pink again
       // Natalie's house too
       const back = m => { const k = keepX.get(m); m.map = k.map; m.bumpMap = k.bump; m.bumpScale = k.bs; m.color.copy(k.color); m.emissiveMap = k.em; m.emissiveIntensity = k.emI; if (k.emC) m.emissive.copy(k.emC); m.needsUpdate = true; };
       for (const m of [...magicExtras.walls, ...magicExtras.inners]) { if (on) { m.map = stoneWallTex; if (m.bumpMap) { m.bumpMap = stoneWallTex; m.bumpScale = 1.4; } m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
-      for (const m of magicExtras.floors) { if (on) m.color.set(0x8a6446); else back(m); }
-      for (const m of magicExtras.ceils) { if (on) { m.map = m.emissiveMap = nightTex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.45; m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
+      for (const m of magicExtras.floors) { if (on) m.color.set(0xc49a6c); else back(m); }
+      for (const m of magicExtras.ceils) { if (on) { m.map = m.emissiveMap = nightTex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.7; m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
       for (const m of magicExtras.skins) { if (on) { m.map = m.emissiveMap = stoneWallTex; m.color.set(0xffffff); m.needsUpdate = true; } else back(m); }
       for (const m of magicExtras.roofs) { if (on) m.color.set(0x7a7f96); else back(m); }
       mg.visible = sparkles.visible = on;
       tvShow.setMagic(on);
+      lightBoost.k = on ? 1.9 : 1;
       yard.fence.color.set(on ? 0x24242a : 0xf4eee8); yard.fence.emissive.set(on ? 0x24242a : 0xf4eee8);   // white pickets, or black iron railings
       for (const l of glow) l.intensity = 0;
     }
@@ -3741,7 +3743,7 @@ export function buildScene(scene, renderer) {
   const landBase = new THREE.Color(0x7a8348);
   // outdoors (0 to 1): with the view out in the yard, the open sky lights things more
   let outK = 0, baseSky = 0.03, baseEnv = 0.06, moodLight = 1, flash = 0;
-  const applyOutdoors = () => { skyFill.intensity = baseSky * (1 + 6 * outK) * moodLight + flash * 0.5; scene.environmentIntensity = baseEnv * (1 + 2 * outK) * moodLight; };
+  const applyOutdoors = () => { skyFill.intensity = baseSky * (1 + 6 * outK) * moodLight * lightBoost.k + flash * 0.5; scene.environmentIntensity = baseEnv * (1 + 2 * outK) * moodLight * lightBoost.k; };
 
   // ---------- the sky's feelings ----------
   // The sky feels what the squirrel feels. A cloud with a face, low in the east, shows it;
